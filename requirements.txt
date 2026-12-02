@@ -1,0 +1,6 @@
+python-jobspy==1.5.0
+anthropic>=0.60
+requests>=2.31
+beautifulsoup4>=4.12
+pyyaml>=6.0
+cryptography>=42

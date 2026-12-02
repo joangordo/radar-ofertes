@@ -1,0 +1,102 @@
+name: 1 · Escaneig d'ofertes
+
+# Cada dia a les 06:27 (hora de Barcelona) recorre els portals i desa l'informe del dia.
+# GitHub només entén hores UTC: hi ha dues hores programades (estiu i hivern) i un pas
+# comprova quina toca segons l'horari vigent, de manera que sempre s'executa a les 06:27.
+on:
+  schedule:
+    - cron: "27 4 * * *"   # 06:27 a l'estiu (UTC+2)
+    - cron: "27 5 * * *"   # 06:27 a l'hivern (UTC+1)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Què vols fer"
+        type: choice
+        options: [escaneja, comprova-portals, prova]
+        default: escaneja
+      sense_ia:
+        description: "Avaluar només amb l'heurística (sense gastar API)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  horari:
+    # Decideix si aquesta execució programada correspon a l'horari vigent (estiu/hivern)
+    runs-on: ubuntu-latest
+    outputs:
+      executa: ${{ steps.horari.outputs.executa }}
+    steps:
+      - id: horari
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "executa=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$(TZ=Europe/Madrid date +%z)" = "+0200" ]; then ESPERAT="27 4 * * *"; else ESPERAT="27 5 * * *"; fi
+          if [ "${{ github.event.schedule }}" = "$ESPERAT" ]; then
+            echo "executa=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "executa=false" >> "$GITHUB_OUTPUT"
+            echo "Aquesta hora no correspon a l'horari actual; s'omet."
+          fi
+
+  escaneig:
+    needs: horari
+    if: needs.horari.outputs.executa == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    # Escaneig i correu no corren mai alhora: el correu espera que acabi l'escaneig
+    concurrency:
+      group: radar
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instal·la dependències
+        run: pip install -r requirements.txt
+
+      - name: Recupera l'estat xifrat
+        if: inputs.mode != 'comprova-portals' && inputs.mode != 'prova'
+        env:
+          RADAR_CLAU: ${{ secrets.RADAR_CLAU }}
+        run: python -m radar desxifra
+
+      - name: Executa
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PERFIL_CANDIDAT: ${{ secrets.PERFIL_CANDIDAT }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SMTP_USUARI: ${{ secrets.SMTP_USUARI }}
+          SMTP_CONTRASENYA: ${{ secrets.SMTP_CONTRASENYA }}
+          CORREU_DESTI: ${{ secrets.CORREU_DESTI }}
+        run: |
+          MODE="${{ inputs.mode }}"
+          if [ -z "$MODE" ]; then MODE="escaneja"; fi
+          OPCIONS=""
+          if [ "${{ inputs.sense_ia }}" = "true" ] && [ "$MODE" != "comprova-portals" ]; then OPCIONS="--sense-ia"; fi
+          if [ "$MODE" = "prova" ]; then OPCIONS="$OPCIONS --envia"; fi
+          python -m radar $MODE $OPCIONS
+
+      - name: Xifra i desa l'estat
+        if: inputs.mode != 'comprova-portals' && inputs.mode != 'prova'
+        env:
+          RADAR_CLAU: ${{ secrets.RADAR_CLAU }}
+        run: |
+          python -m radar xifra
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add estat/estat.bin
+          if git diff --cached --quiet; then
+            echo "Res a desar"
+          else
+            git commit -m "Escaneig $(TZ=Europe/Madrid date +%F)"
+            git pull --rebase
+            git push
+          fi

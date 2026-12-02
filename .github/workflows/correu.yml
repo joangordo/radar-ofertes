@@ -1,0 +1,79 @@
+name: 2 · Correu diari
+
+# Cada dia s'engega a les 07:52 (hora de Barcelona), espera fins a les 08:00 i envia el correu
+# amb l'informe de l'escaneig del matí. Comparteix grup de concurrència amb l'escaneig: si
+# l'escaneig encara no ha acabat, el correu s'espera que acabi.
+on:
+  schedule:
+    - cron: "52 5 * * *"   # 07:52 a l'estiu (UTC+2)
+    - cron: "52 6 * * *"   # 07:52 a l'hivern (UTC+1)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  horari:
+    # Decideix si aquesta execució programada correspon a l'horari vigent (estiu/hivern)
+    runs-on: ubuntu-latest
+    outputs:
+      executa: ${{ steps.horari.outputs.executa }}
+    steps:
+      - id: horari
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "executa=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$(TZ=Europe/Madrid date +%z)" = "+0200" ]; then ESPERAT="52 5 * * *"; else ESPERAT="52 6 * * *"; fi
+          if [ "${{ github.event.schedule }}" = "$ESPERAT" ]; then
+            echo "executa=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "executa=false" >> "$GITHUB_OUTPUT"
+            echo "Aquesta hora no correspon a l'horari actual; s'omet."
+          fi
+
+  correu:
+    needs: horari
+    if: needs.horari.outputs.executa == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Escaneig i correu no corren mai alhora: el correu espera que acabi l'escaneig
+    concurrency:
+      group: radar
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instal·la dependències
+        run: pip install -r requirements.txt
+
+      - name: Envia el correu
+        env:
+          RADAR_CLAU: ${{ secrets.RADAR_CLAU }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SMTP_USUARI: ${{ secrets.SMTP_USUARI }}
+          SMTP_CONTRASENYA: ${{ secrets.SMTP_CONTRASENYA }}
+          CORREU_DESTI: ${{ secrets.CORREU_DESTI }}
+        run: |
+          git pull --quiet
+          python -m radar desxifra
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python -m radar envia --espera-fins 08:00
+          else
+            python -m radar envia
+          fi
+          python -m radar xifra
+
+      - name: Desa els recordatoris enviats
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add estat/estat.bin
+          if ! git diff --cached --quiet; then
+            git commit -m "Correu $(TZ=Europe/Madrid date +%F)"
+            git pull --rebase
+            git push
+          fi

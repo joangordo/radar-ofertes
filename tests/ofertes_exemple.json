@@ -1,0 +1,74 @@
+[
+  {
+    "font": "linkedin",
+    "titol": "Biostatistician - Early Development (Graduate)",
+    "empresa": "Exemple Pharma Ltd.",
+    "ubicacio": "Shanghai, China",
+    "url": "https://example.com/oferta/1",
+    "data_publicacio": "2026-12-01",
+    "descripcio": "We are looking for a Biostatistician to support early clinical trials. Requirements: MSc or BSc in Statistics or Biostatistics, R and SAS, knowledge of clinical trial design. English required; Mandarin is a plus. 0-2 years of experience."
+  },
+  {
+    "font": "indeed",
+    "titol": "Biostatistician - Early Development (Graduate)",
+    "empresa": "Exemple Pharma",
+    "ubicacio": "Shanghai",
+    "url": "https://example.com/oferta/1-duplicada",
+    "data_publicacio": "2026-12-01",
+    "descripcio": "Duplicat curt de la mateixa oferta."
+  },
+  {
+    "font": "linkedin",
+    "titol": "Data Scientist Intern - Game Analytics",
+    "empresa": "Exemple Games",
+    "ubicacio": "Singapore",
+    "url": "https://example.com/oferta/2",
+    "data_publicacio": "2026-12-01",
+    "descripcio": "Internship of 6 months in game analytics: A/B testing, causal inference, Python, SQL. Must be a current student enrolled in a Master's programme."
+  },
+  {
+    "font": "linkedin",
+    "titol": "Senior Machine Learning Engineer",
+    "empresa": "Exemple Tech",
+    "ubicacio": "Beijing, China",
+    "url": "https://example.com/oferta/3",
+    "data_publicacio": "2026-12-01",
+    "descripcio": "8+ years of experience building ML systems."
+  },
+  {
+    "font": "indeed",
+    "titol": "数据分析师 (Data Analyst)",
+    "empresa": "示例科技",
+    "ubicacio": "上海",
+    "url": "https://example.com/oferta/4",
+    "data_publicacio": "2026-12-01",
+    "descripcio": "Native Chinese required. Fluent Mandarin communication with business stakeholders. SQL, Python."
+  },
+  {
+    "font": "linkedin",
+    "titol": "Data Scientist",
+    "empresa": "Exemple Retail",
+    "ubicacio": "Barcelona, Spain",
+    "url": "https://example.com/oferta/5",
+    "data_publicacio": "2026-11-30",
+    "descripcio": "Junior Data Scientist for demand forecasting with time series models. Python, SQL, machine learning. 1-2 years of experience."
+  },
+  {
+    "font": "linkedin",
+    "titol": "Statistician",
+    "empresa": "Roche",
+    "ubicacio": "Shanghai, China",
+    "url": "https://example.com/oferta/6",
+    "data_publicacio": "2026-12-01",
+    "descripcio": "Biostatistics role (exemple d'oferta on ja has aplicat)."
+  },
+  {
+    "font": "linkedin",
+    "titol": "Sales Representative",
+    "empresa": "Exemple Pharma",
+    "ubicacio": "Shanghai, China",
+    "url": "https://example.com/oferta/7",
+    "data_publicacio": "2026-12-01",
+    "descripcio": "Sales role."
+  }
+]

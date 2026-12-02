@@ -1,0 +1,289 @@
+# Configuració del radar. Es pot editar directament des del web de GitHub;
+# el canvi s'aplica a la propera execució.
+
+correu:
+  destinatari: ""                    # buit a propòsit: l'adreça va al secret CORREU_DESTI
+  hora_enviament: "08:00"            # informatiu: l'hora real la fixa .github/workflows/correu.yml
+
+# ---------------------------------------------------------------------------
+# Agregadors amb JobSpy
+#   linkedin  -> LinkedIn
+#   indeed    -> Indeed (el país el marca "pais")
+#   seek      -> JobsDB a Hong Kong i JobStreet a Singapur
+#   google    -> Google Jobs (poc fiable des de GitHub)
+# ---------------------------------------------------------------------------
+jobspy:
+  pausa_segons: 4                    # pausa entre cerques per no ser bloquejat
+
+  # Cada terme es busca a cada ubicació i a cada portal de la ubicació
+  cerques_generals:
+    hores_antiguitat: 30             # corre cada dia; 30 h dona marge si un dia falla
+    resultats: 20
+    termes:
+      - data scientist
+      - machine learning
+      - statistician
+      - biostatistician
+      - data science intern
+      - data analyst
+    ubicacions:
+      - {nom: "Shanghai, China", pais: china, portals: [linkedin, indeed]}
+      - {nom: "Chengdu, China", pais: china, portals: [linkedin]}
+      - {nom: "Beijing, China", pais: china, portals: [linkedin, indeed]}
+      - {nom: "China", pais: china, portals: [linkedin]}
+      - {nom: "Hong Kong", pais: hong kong, portals: [linkedin, seek]}
+      - {nom: "Singapore", pais: singapore, portals: [linkedin, indeed, seek]}
+      - {nom: "Barcelona, Spain", pais: spain, portals: [linkedin, indeed]}
+      - {nom: "Spain", pais: spain, remot: true, portals: [linkedin]}
+
+  # Totes les ofertes noves d'aquestes empreses a LinkedIn (després passen pel filtre de títol).
+  # Serveix per a les empreses sense portal propi consultable (ByteDance, Bayer, Sanofi...).
+  empreses_linkedin:
+    hores_antiguitat: 30
+    resultats: 50
+    ubicacions:
+      - {nom: "China", pais: china}
+    empreses:
+      # Videojocs (prioritat màxima)
+      - Riot Games
+      - ByteDance
+      - TikTok
+      - Electronic Arts
+      - Ubisoft
+      - miHoYo
+      - Lilith Games
+      - Papergames
+      - Hypergryph
+      - Blizzard Entertainment
+      - Bilibili
+      - Level Infinite
+      - Perfect World
+      # Altres
+      - Bayer
+      - Sanofi
+      - Pfizer
+      - IQVIA
+      - Johnson & Johnson
+      - Boehringer Ingelheim
+      - MSD
+      - BeiGene
+      - Tencent
+      - NetEase
+      - Microsoft
+      - Amazon
+      - Apple
+      - Siemens Healthineers
+
+# ---------------------------------------------------------------------------
+# Adzuna (API oficial gratuïta). Només s'activa amb els secrets ADZUNA_APP_ID i ADZUNA_APP_KEY.
+# ---------------------------------------------------------------------------
+adzuna:
+  dies_antiguitat: 2
+  cerques:
+    - {pais: es, terme: data scientist, on: Barcelona}
+    - {pais: es, terme: bioestadístico}
+    - {pais: sg, terme: data scientist}
+    - {pais: sg, terme: data science intern}
+
+# ---------------------------------------------------------------------------
+# Portals de feina propis de les empreses (els més fiables).
+# Per trobar l'identificador, mira l'adreça d'una oferta de l'empresa:
+#   boards.greenhouse.io/<id>                 -> greenhouse
+#   jobs.lever.co/<id>                        -> lever
+#   jobs.ashbyhq.com/<id>                     -> ashby
+#   careers.smartrecruiters.com/<id>          -> smartrecruiters
+#   <tenant>.wdN.myworkdayjobs.com/<lloc>     -> workday (si no poses "lloc", s'intenta descobrir)
+# Després d'afegir-ne, llança el workflow amb "comprova_portals" per veure si responen.
+# ---------------------------------------------------------------------------
+portals_empresa:
+  greenhouse:
+    - {empresa: Riot Games, id: riotgames}
+    - {empresa: HoYoverse (miHoYo), id: hoyoverse}
+    - {empresa: NetEase Games, id: neteasegames}
+    - {empresa: Scopely, id: scopely}
+  lever: []
+  ashby: []
+  smartrecruiters:
+    - empresa: Ubisoft
+      id: Ubisoft2
+      termes: [data, analyst, machine learning, AI, statistic, intern]
+  workday:
+    - empresa: NVIDIA
+      base: https://nvidia.wd5.myworkdayjobs.com
+      lloc: NVIDIAExternalCareerSite
+      termes: [data, machine learning, intern]
+    - empresa: Novartis
+      base: https://novartis.wd3.myworkdayjobs.com
+      lloc: Novartis_Careers
+      termes: [data, statistic, machine learning, analytics]
+    - empresa: Roche
+      base: https://roche.wd3.myworkdayjobs.com
+      termes: [data, statistic, machine learning, analytics]
+    - empresa: AstraZeneca
+      base: https://astrazeneca.wd3.myworkdayjobs.com
+      termes: [data, statistic, machine learning, analytics]
+    - empresa: GSK
+      base: https://gsk.wd5.myworkdayjobs.com
+      termes: [data, statistic, machine learning]
+
+# ---------------------------------------------------------------------------
+# Filtre previ: només passen a l'avaluació les ofertes que compleixen això.
+# "paraula*" accepta qualsevol final (statistic* -> statistician, statistics).
+# ---------------------------------------------------------------------------
+filtres:
+  titol_inclou:
+    - data
+    - machine learning
+    - ml
+    - ai
+    - artificial intelligence
+    - deep learning
+    - nlp
+    - statistic*
+    - biostatistic*
+    - analytic*
+    - analyst
+    - quant*
+    - modeling
+    - modelling
+    - forecast*
+    - decision scien*
+    - real world evidence
+    - rwe
+    - científico de datos
+    - estadístic*
+    - 数据
+    - 算法
+    - 统计
+    - 机器学习
+    - 人工智能
+  titol_exclou:
+    - senior
+    - sr
+    - lead
+    - principal
+    - staff
+    - manager
+    - director
+    - head
+    - vp
+    - vice president
+    - architect
+    - sales
+    - data entry
+    - recruiter
+    - 资深
+    - 高级
+    - 经理
+    - 总监
+  ubicacions_valides:
+    - china
+    - shanghai
+    - beijing
+    - shenzhen
+    - guangzhou
+    - hangzhou
+    - chengdu
+    - suzhou
+    - 上海
+    - 北京
+    - 深圳
+    - 广州
+    - 杭州
+    - 成都
+    - hong kong
+    - singapore
+    - barcelona
+    - catalonia
+    - catalunya
+    - cataluña
+  # Zones àmplies: només valen si l'oferta és en remot (així no entren Madrid, Sevilla...)
+  ubicacions_nomes_remot:
+    - spain
+    - españa
+    - remote
+    - europe
+    - emea
+    - worldwide
+
+# ---------------------------------------------------------------------------
+# Avaluació amb IA (Claude). Necessita el secret ANTHROPIC_API_KEY.
+# ---------------------------------------------------------------------------
+ia:
+  model: claude-haiku-5-5            # claude-sonnet-5-5 per a un criteri més fi (més car)
+  max_avaluacions_dia: 80            # la resta es queden amb la puntuació heurística
+  max_descripcions_dia: 150          # descripcions que es descarreguen de LinkedIn/Workday/SmartRecruiters
+
+# ---------------------------------------------------------------------------
+# Heurística: ordena les ofertes abans de la IA, o les avalua si no hi ha clau d'Anthropic.
+# ---------------------------------------------------------------------------
+heuristica:
+  paraules_positives:
+    data scientist: 20
+    data science: 12
+    machine learning: 10
+    statistician: 20
+    biostatistician: 25
+    biostatistics: 15
+    statistics: 6
+    real world evidence: 8
+    time series: 8
+    forecasting: 8
+    causal inference: 8
+    a b testing: 6
+    pytorch: 5
+    python: 4
+    r: 4
+    sql: 3
+    graduate: 8
+    junior: 8
+    entry level: 8
+    clinical: 6
+    pharma: 6
+    gaming: 15
+    games: 12
+    game: 10
+    player: 6
+    english: 3
+  paraules_negatives:
+    fluent mandarin: 30
+    native mandarin: 30
+    native chinese: 30
+    fluent chinese: 25
+    phd required: 25
+    phd degree: 15
+    us citizen: 40
+    security clearance: 40
+  empreses_objectiu:
+    - Electronic Arts
+    - HoYoverse
+    - Lilith
+    - Papergames
+    - Hypergryph
+    - Blizzard
+    - Scopely
+    - Roche
+    - Novartis
+    - Bayer
+    - Sanofi
+    - AstraZeneca
+    - Pfizer
+    - IQVIA
+    - Riot Games
+    - Ubisoft
+    - ByteDance
+    - TikTok
+    - Tencent
+    - NetEase
+    - miHoYo
+    - NVIDIA
+  # Ordre del perfil: Shanghai 1 · Chengdu 3 · Pequín 4 · resta Xina 5 · Barcelona/remot 5,5 · HK 6 · Singapur 6,5
+  ubicacions_preferides:
+    shanghai: 20
+    chengdu: 14
+    beijing: 12
+    china: 10
+    barcelona: 9
+    remote: 9
+    hong kong: 8
+    singapore: 7

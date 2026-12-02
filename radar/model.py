@@ -1,0 +1,97 @@
+"""Estructura comuna d'una oferta, sigui quina sigui la font."""
+
+import hashlib
+import re
+import unicodedata
+from dataclasses import dataclass, field, fields
+
+CATEGORIES = ["APLICA", "SECUNDARIA", "MES_ENDAVANT", "ACLARIR", "DESCARTADA"]
+
+
+def normalitza(text):
+    # Minúscules, sense accents ni signes, per comparar textos de fonts diferents
+    if not text:
+        return ""
+    text = unicodedata.normalize("NFKD", str(text))
+    # Treu els accents però conserva els caràcters xinesos
+    text = "".join(caracter for caracter in text if unicodedata.category(caracter) != "Mn")
+    text = text.lower()
+    text = re.sub(r"[\W_]+", " ", text)
+    return text.strip()
+
+
+def neteja_empresa(nom):
+    # Treu sufixos societaris perquè "ByteDance Ltd." i "ByteDance" coincideixin
+    nom = normalitza(nom)
+    sufixos = [
+        "co ltd", "ltd", "limited", "inc", "llc", "gmbh", "s a", "sa", "s l", "sl",
+        "plc", "ag", "corp", "corporation", "company", "group", "china", "pte",
+    ]
+    canviat = True
+    while canviat:
+        canviat = False
+        for sufix in sufixos:
+            if nom.endswith(" " + sufix):
+                nom = nom[: -len(sufix) - 1].strip()
+                canviat = True
+    return nom
+
+
+@dataclass
+class Oferta:
+    font: str
+    titol: str
+    empresa: str
+    ubicacio: str
+    url: str
+    data_publicacio: str = ""
+    descripcio: str = ""
+    remot: bool = False
+    id_font: str = ""
+    # Camps que s'omplen després del filtratge i l'avaluació
+    ja_aplicada: bool = False
+    categoria: str = ""
+    compatibilitat: int = 0
+    probabilitat: int = 0
+    motius: str = ""
+    compte: str = ""
+    quan_aplicar: str = ""
+    data_recordatori: str = ""
+    focus_cv: str = ""
+    condicions: str = ""
+    tipus: str = ""
+    avaluat_per: str = ""
+    fonts_extra: list = field(default_factory=list)
+    clau_original: str = ""
+    # Funció per descarregar la descripció només si l'oferta és nova (no es desa)
+    carrega_detall: object = field(default=None, repr=False, compare=False)
+
+    def __post_init__(self):
+        # La clau es fixa amb les dades originals: la ubicació pot canviar en descarregar el detall
+        if not self.clau_original:
+            ciutat = normalitza(self.ubicacio).split(" ")[0] if self.ubicacio else ""
+            base = f"{neteja_empresa(self.empresa)}|{normalitza(self.titol)}|{ciutat}"
+            self.clau_original = hashlib.sha1(base.encode("utf-8")).hexdigest()[:16]
+
+    @property
+    def clau(self):
+        # Identificador estable per detectar duplicats entre portals i entre dies
+        return self.clau_original
+
+    @property
+    def prioritat(self):
+        # Ordre dins de cada apartat: encaix i opcions reals pesen igual
+        return self.compatibilitat * max(self.probabilitat, 1)
+
+    def a_dict(self):
+        dades = {}
+        for camp in fields(self):
+            if camp.name != "carrega_detall":
+                dades[camp.name] = getattr(self, camp.name)
+        dades["clau"] = self.clau
+        return dades
+
+    @classmethod
+    def de_dict(cls, dades):
+        noms = [camp.name for camp in fields(cls) if camp.name != "carrega_detall"]
+        return cls(**{nom: dades[nom] for nom in noms if nom in dades})

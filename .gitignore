@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+prova_correu.html
+
+# Dades personals: no es pugen mai (el repositori és públic)
+config/perfil.md
+data/
+informes/

@@ -1,0 +1,245 @@
+"""Avaluació de cada oferta contra el perfil: amb Claude (si hi ha clau) o amb una heurística."""
+
+import logging
+import os
+import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from radar.filtres import es_massa_senior
+from radar.model import CATEGORIES, normalitza, neteja_empresa
+
+log = logging.getLogger(__name__)
+
+MODEL_PER_DEFECTE = "claude-haiku-5-5"
+MAX_CARACTERS_DESCRIPCIO = 9000
+
+INSTRUCCIONS = """Ets l'assessor de carrera del candidat descrit més avall. Cada dia reps ofertes
+de feina noves i has de decidir què n'ha de fer. Avui és {avui}.
+
+Per a cada oferta dona dues xifres diferents:
+- compatibilitat (0-100): com d'ajustat és el perfil als requisits i com encaixa la posició
+  amb els seus objectius (sector, ciutat, tipus de feina, camí cap a la Xina).
+- probabilitat (0-100): probabilitat realista que el cridin i acabin acceptant-lo, tenint en
+  compte la competència habitual per a aquesta posició, si li cal visat o patrocini, idiomes,
+  anys d'experiència, si és una empresa molt selectiva i si és pràctica o feina. Sigues
+  realista: per a posicions molt competides o a l'estranger amb visat, rarament passa del 30%.
+
+Classifica-la en una categoria:
+- APLICA: encaix bo i opcions raonables d'entrar. Ha d'aplicar ara.
+- SECUNDARIA: es pot aplicar i té sentit, però encaixa menys amb les prioritats (ubicació,
+  sector o empresa menys prioritaris) o les opcions són baixes. Aplicar si té temps.
+- MES_ENDAVANT: interessant però encara no és el moment (p. ex. pràctiques d'estiu 2027 o
+  programes de graduats que obren més tard). Indica a quan_aplicar quan, i a
+  data_recordatori una data AAAA-MM-DD per recordar-li-ho.
+- ACLARIR: podria ser bona però hi ha un dubte clau que cal comprovar abans (data de
+  graduació exigida, si accepta estudiants de màster en línia, si el xinès és obligatori o
+  només un plus quan no queda clar...). Explica exactament què ha d'aclarir a "compte".
+  El visat, per si sol, NO és motiu d'ACLARIR (vegeu el perfil).
+- DESCARTADA: no té sentit aplicar-hi (requisits eliminatoris o fora de les prioritats).
+
+Segueix estrictament les prioritats, regles i requisits del perfil (ubicacions per ordre,
+sectors, pràctiques, idiomes, visat, experiència). Si el perfil i aquestes instruccions
+discrepen, mana el perfil.
+
+A "condicions" escriu, només si l'oferta ho diu explícitament, les condicions laborals
+especialment bones: patrocini de visat, reubicació, allotjament o ajuda per a l'habitatge,
+bon sou (si en dona xifres), teletreball, contracte posterior a les pràctiques, formació...
+Si no n'hi ha cap de destacable, deixa-ho buit.
+
+Escriu motius, compte i condicions en català, breus i concrets (màxim 2 frases cada camp).
+
+=== PERFIL DEL CANDIDAT ===
+"""
+
+EINA = {
+    "name": "registra_avaluacio",
+    "description": "Registra l'avaluació d'una oferta de feina per al candidat.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "categoria": {"type": "string", "enum": CATEGORIES},
+            "compatibilitat": {"type": "integer", "minimum": 0, "maximum": 100},
+            "probabilitat": {"type": "integer", "minimum": 0, "maximum": 100},
+            "tipus": {"type": "string", "enum": ["feina", "graduate", "practiques", "altres"]},
+            "motius": {"type": "string", "description": "Per què encaixa o no (català, breu)"},
+            "compte": {
+                "type": "string",
+                "description": "Riscos o requisits a vigilar; si la categoria és ACLARIR, què cal comprovar exactament",
+            },
+            "quan_aplicar": {"type": "string", "description": "Només per a MES_ENDAVANT: quan i per què esperar"},
+            "data_recordatori": {"type": "string", "description": "Només per a MES_ENDAVANT: data AAAA-MM-DD"},
+            "condicions": {
+                "type": "string",
+                "description": "Condicions laborals especialment bones que l'oferta esmenta (visat, allotjament, sou, remot...); buit si no n'hi ha",
+            },
+            "focus_cv": {
+                "type": "string",
+                "description": "Quin CV fer servir o què destacar (p. ex. 'Bioestadística', 'ML/IA', 'Analista de dades', 'Quant')",
+            },
+        },
+        "required": ["categoria", "compatibilitat", "probabilitat", "tipus", "motius", "compte", "focus_cv"],
+    },
+}
+
+
+def _text_oferta(oferta):
+    descripcio = (oferta.descripcio or "(sense descripció)")[:MAX_CARACTERS_DESCRIPCIO]
+    return (
+        f"Títol: {oferta.titol}\n"
+        f"Empresa: {oferta.empresa}\n"
+        f"Ubicació: {oferta.ubicacio}{' (remot)' if oferta.remot else ''}\n"
+        f"Publicada: {oferta.data_publicacio or 'desconegut'}\n"
+        f"Font: {oferta.font}\n\n"
+        f"Descripció:\n{descripcio}"
+    )
+
+
+def avalua_amb_ia(ofertes, perfil, model=None):
+    import anthropic
+
+    client = anthropic.Anthropic()
+    model = model or os.environ.get("MODEL_IA") or MODEL_PER_DEFECTE
+    avui = datetime.now(ZoneInfo("Europe/Madrid")).date().isoformat()
+    # El perfil va al system amb memòria cau: és igual per a totes les ofertes del dia
+    sistema = [
+        {
+            "type": "text",
+            "text": INSTRUCCIONS.format(avui=avui) + perfil,
+            "cache_control": {"type": "ephemeral"},
+        }
+    ]
+
+    fallades_seguides = 0
+    ultim_error = ""
+    for numero, oferta in enumerate(ofertes, start=1):
+        log.info("IA %d/%d: %s - %s", numero, len(ofertes), oferta.empresa, oferta.titol)
+        avaluada = False
+        for intent in range(3):
+            try:
+                resposta = client.messages.create(
+                    model=model,
+                    max_tokens=800,
+                    system=sistema,
+                    tools=[EINA],
+                    tool_choice={"type": "tool", "name": EINA["name"]},
+                    messages=[{"role": "user", "content": _text_oferta(oferta)}],
+                )
+                resultat = None
+                for bloc in resposta.content:
+                    if bloc.type == "tool_use":
+                        resultat = bloc.input
+                if resultat is None or resultat.get("categoria") not in CATEGORIES:
+                    raise ValueError("la resposta no conté una avaluació vàlida")
+                oferta.categoria = resultat["categoria"]
+                oferta.compatibilitat = int(resultat["compatibilitat"])
+                oferta.probabilitat = int(resultat["probabilitat"])
+                oferta.tipus = resultat.get("tipus", "")
+                oferta.motius = resultat.get("motius", "")
+                oferta.compte = resultat.get("compte", "")
+                oferta.quan_aplicar = resultat.get("quan_aplicar", "")
+                oferta.data_recordatori = (resultat.get("data_recordatori") or "")[:10]
+                oferta.focus_cv = resultat.get("focus_cv", "")
+                oferta.condicions = resultat.get("condicions", "") or ""
+                oferta.avaluat_per = model
+                avaluada = True
+                break
+            except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as error:
+                return f"IA aturada: la clau d'Anthropic no és vàlida o no té permisos ({error.status_code})"
+            except anthropic.NotFoundError:
+                return f"IA aturada: el model '{model}' no existeix; revisa ia.model a config/cerques.yaml"
+            except anthropic.BadRequestError as error:
+                # Sense saldo no té sentit continuar: la resta d'ofertes es queden amb l'heurística
+                if "credit" in str(error).lower():
+                    return "IA aturada: el compte d'Anthropic no té crèdit (afegeix fons a la Console)"
+                ultim_error = str(error)
+                log.warning("  error de la IA: %s", error)
+                break
+            except Exception as error:
+                ultim_error = str(error)
+                log.warning("  error de la IA (intent %d): %s", intent + 1, error)
+                time.sleep(5 * (intent + 1))
+
+        # Si falla diverses ofertes seguides, el problema és general: s'atura per no perdre temps
+        if avaluada:
+            fallades_seguides = 0
+        else:
+            fallades_seguides += 1
+            log.warning("  es manté l'avaluació heurística")
+            if fallades_seguides >= 3:
+                return f"IA aturada després de 3 errors seguits: {ultim_error[:200]}"
+    return ""
+
+
+def avalua_amb_heuristica(ofertes, config_heuristica):
+    positives = config_heuristica.get("paraules_positives", {})
+    negatives = config_heuristica.get("paraules_negatives", {})
+    empreses = [neteja_empresa(nom) for nom in config_heuristica.get("empreses_objectiu", [])]
+    ubicacions = config_heuristica.get("ubicacions_preferides", {})
+
+    for oferta in ofertes:
+        text = " " + normalitza(oferta.titol + " " + oferta.descripcio) + " "
+        titol = " " + normalitza(oferta.titol) + " "
+        punts = 40
+        encerts = []
+        alertes = []
+        for paraula, pes in positives.items():
+            if " " + normalitza(paraula) + " " in text:
+                punts += pes
+                encerts.append(paraula)
+        for paraula, pes in negatives.items():
+            if " " + normalitza(paraula) + " " in text:
+                punts -= pes
+                alertes.append(paraula)
+        empresa = neteja_empresa(oferta.empresa)
+        if any(objectiu and objectiu in empresa for objectiu in empreses):
+            punts += 15
+            encerts.append("empresa objectiu")
+        ubicacio = normalitza(oferta.ubicacio)
+        for lloc, pes in ubicacions.items():
+            if normalitza(lloc) in ubicacio:
+                punts += pes
+                break
+        if es_massa_senior(oferta.descripcio):
+            punts -= 25
+            alertes.append("molts anys d'experiència")
+
+        if " intern " in titol or " internship " in titol or "实习" in titol:
+            oferta.tipus = "practiques"
+        elif " graduate " in titol or " new grad " in titol or "校招" in titol:
+            oferta.tipus = "graduate"
+        else:
+            oferta.tipus = "feina"
+
+        oferta.compatibilitat = max(0, min(100, punts))
+        # Sense IA no hi ha manera seriosa d'estimar la probabilitat: es deixa a 0 i el correu ho indica
+        oferta.probabilitat = 0
+        if oferta.compatibilitat >= 75:
+            oferta.categoria = "APLICA"
+        elif oferta.compatibilitat >= 60:
+            oferta.categoria = "SECUNDARIA"
+        elif oferta.compatibilitat >= 45:
+            oferta.categoria = "ACLARIR"
+        else:
+            oferta.categoria = "DESCARTADA"
+        oferta.motius = "Paraules clau: " + (", ".join(encerts[:8]) if encerts else "cap destacada")
+        condicions = []
+        for paraula, etiqueta in [
+            ("visa sponsorship", "patrocini de visat"),
+            ("work visa", "visat de treball"),
+            ("relocation", "ajuda de reubicació"),
+            ("housing", "ajuda per a l'habitatge"),
+            ("accommodation", "allotjament"),
+            ("remote", "teletreball"),
+            ("hybrid", "híbrid"),
+            ("return offer", "possible contracte després"),
+            ("full time conversion", "possible contracte després"),
+        ]:
+            if " " + paraula + " " in text and etiqueta not in condicions:
+                condicions.append(etiqueta)
+        oferta.condicions = ", ".join(condicions)
+        oferta.compte = ""
+        if alertes:
+            oferta.compte = "Alertes: " + ", ".join(alertes)
+        oferta.avaluat_per = "heuristica"
+    return ofertes
