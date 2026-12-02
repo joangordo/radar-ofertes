@@ -54,6 +54,20 @@ def afegeix_historial(ofertes, avui, estat):
             escriptor.writerow(fila)
 
 
+RUTA_PENDENTS = CARPETA_DADES / "pendents_ia.json"
+
+
+def carrega_pendents():
+    # Ofertes que un dia anterior no va poder avaluar la IA (límit diari o sense crèdit)
+    return _llegeix_json(RUTA_PENDENTS, [])
+
+
+def desa_pendents(ofertes, maxim=400):
+    # Límit per si la IA falla molts dies seguits: es guarden les més compatibles
+    ordenades = sorted(ofertes, key=lambda oferta: -oferta.compatibilitat)
+    _escriu_json(RUTA_PENDENTS, [oferta.a_dict() for oferta in ordenades[:maxim]])
+
+
 def ruta_informe_json(dia):
     return CARPETA_INFORMES / f"{dia}.json"
 
@@ -62,11 +76,18 @@ def desa_informe_dia(dia, ofertes, estadistiques):
     # Si s'escaneja dos cops el mateix dia, s'afegeixen les ofertes noves a les d'abans
     ruta = ruta_informe_json(dia)
     anterior = _llegeix_json(ruta, {"ofertes": [], "estadistiques": {}, "execucions": 0})
-    claus = set(element["clau"] for element in anterior["ofertes"])
+    # Una oferta que es torna a avaluar (p. ex. una pendent que ara sí que ha passat per la IA)
+    # substitueix la versió anterior
+    posicio = {}
+    for index, element in enumerate(anterior["ofertes"]):
+        posicio[element["clau"]] = index
     for oferta in ofertes:
         dades = oferta.a_dict()
         dades["descripcio"] = dades["descripcio"][:500]
-        if dades["clau"] not in claus:
+        if dades["clau"] in posicio:
+            anterior["ofertes"][posicio[dades["clau"]]] = dades
+        else:
+            posicio[dades["clau"]] = len(anterior["ofertes"])
             anterior["ofertes"].append(dades)
     suma = anterior["estadistiques"]
     for nom, valor in estadistiques.items():

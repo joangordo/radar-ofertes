@@ -13,7 +13,7 @@ correu:
 #   google    -> Google Jobs (poc fiable des de GitHub)
 # ---------------------------------------------------------------------------
 jobspy:
-  pausa_segons: 4                    # pausa entre cerques per no ser bloquejat
+  pausa_segons: 6                    # pausa entre cerques per no ser bloquejat (més 0-3 s a l'atzar)
 
   # Cada terme es busca a cada ubicació i a cada portal de la ubicació
   cerques_generals:
@@ -59,6 +59,9 @@ jobspy:
       - Level Infinite
       - Perfect World
       # Altres
+      - Roche
+      - AstraZeneca
+      - GSK
       - Bayer
       - Sanofi
       - Pfizer
@@ -116,15 +119,9 @@ portals_empresa:
       base: https://novartis.wd3.myworkdayjobs.com
       lloc: Novartis_Careers
       termes: [data, statistic, machine learning, analytics]
-    - empresa: Roche
-      base: https://roche.wd3.myworkdayjobs.com
-      termes: [data, statistic, machine learning, analytics]
-    - empresa: AstraZeneca
-      base: https://astrazeneca.wd3.myworkdayjobs.com
-      termes: [data, statistic, machine learning, analytics]
-    - empresa: GSK
-      base: https://gsk.wd5.myworkdayjobs.com
-      termes: [data, statistic, machine learning]
+    # Roche (roche.wd3), AstraZeneca (astrazeneca.wd3) i GSK (gsk.wd5) també fan servir Workday,
+    # però cal saber el nom del "lloc" (el tros d'adreça després de /en-US/ en una oferta seva).
+    # Mentrestant, es cerquen a LinkedIn (empreses_linkedin).
 
 # ---------------------------------------------------------------------------
 # Filtre previ: només passen a l'avaluació les ofertes que compleixen això.
@@ -211,8 +208,8 @@ filtres:
 # ---------------------------------------------------------------------------
 ia:
   model: claude-haiku-5-5            # claude-sonnet-5-5 per a un criteri més fi (més car)
-  max_avaluacions_dia: 80            # la resta es queden amb la puntuació heurística
-  max_descripcions_dia: 150          # descripcions que es descarreguen de LinkedIn/Workday/SmartRecruiters
+  max_avaluacions_dia: 300           # les que passin del límit s'avaluen amb IA l'endemà
+  max_descripcions_dia: 300          # descripcions que es descarreguen de LinkedIn/Workday/SmartRecruiters
 
 # ---------------------------------------------------------------------------
 # Heurística: ordena les ofertes abans de la IA, o les avalua si no hi ha clau d'Anthropic.

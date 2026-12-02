@@ -67,8 +67,12 @@ def ofertes_de_prova():
     return [Oferta(**element) for element in dades]
 
 
-def processa(brutes, config, filtre, vistes, sense_ia, errors):
-    """Duplicats → noves → filtre → descripcions → avaluació. Retorna (avaluades, descartades_filtre, stats)."""
+def processa(brutes, config, filtre, vistes, sense_ia, errors, pendents=None):
+    """Duplicats → noves → filtre → descripcions → avaluació.
+
+    Retorna (avaluades, fora_filtre, claus_noves, estadistiques, pendents_nous). Les ofertes que
+    la IA no ha pogut avaluar es tornen a "pendents_nous" perquè s'avaluïn el dia següent.
+    """
     # Una oferta és vista si coincideix qualsevol de les dues claus amb un dia anterior
     regions = filtre.ubicacions + filtre.nomes_remot
     claus_noves = []
@@ -111,22 +115,37 @@ def processa(brutes, config, filtre, vistes, sense_ia, errors):
             fora_filtre.append(oferta)
     candidates = valides
 
+    # Les pendents d'altres dies (ja vistes) passen per davant a la cua de la IA
+    nombre_pendents = 0
+    claus_candidates = set(oferta.clau for oferta in candidates)
+    for oferta in pendents or []:
+        if oferta.clau not in claus_candidates:
+            candidates.append(oferta)
+            nombre_pendents += 1
+
     log.info(
         "Brutes %d · úniques %d · noves %d · passen el filtre %d · descripcions descarregades %d",
         len(brutes), len(uniques), len(noves), len(candidates), descarregades,
     )
+    if nombre_pendents:
+        log.info("%d ofertes pendents d'avaluar d'altres dies", nombre_pendents)
 
     # Primer l'heurística (gratuïta) per prioritzar, després la IA a les millors
     avaluacio.avalua_amb_heuristica(candidates, config.get("heuristica", {}))
     per_avaluar = [oferta for oferta in candidates if not oferta.ja_aplicada]
     per_avaluar.sort(key=lambda oferta: -oferta.compatibilitat)
-    maxim = config.get("ia", {}).get("max_avaluacions_dia", 80)
+    maxim = config.get("ia", {}).get("max_avaluacions_dia", 300)
+    pendents_nous = []
     if not sense_ia and os.environ.get("ANTHROPIC_API_KEY"):
         avis = avaluacio.avalua_amb_ia(per_avaluar[:maxim], carrega_perfil(), config.get("ia", {}).get("model"))
         if avis:
             errors.append(avis)
-        if len(per_avaluar) > maxim:
-            errors.append(f"{len(per_avaluar) - maxim} ofertes només s'han avaluat amb l'heurística (límit diari de la IA)")
+        # Les que s'han quedat sense IA (per límit o per error) es tornaran a provar demà
+        for oferta in per_avaluar:
+            if oferta.avaluat_per == "heuristica":
+                pendents_nous.append(oferta)
+        if pendents_nous:
+            errors.append(f"{len(pendents_nous)} ofertes avaluades sense IA: es tornaran a avaluar amb IA demà")
     else:
         errors.append("Avaluació sense IA (falta ANTHROPIC_API_KEY o s'ha demanat --sense-ia)")
 
@@ -137,7 +156,7 @@ def processa(brutes, config, filtre, vistes, sense_ia, errors):
         "filtrades": len(candidates),
         "errors": errors,
     }
-    return candidates, fora_filtre, claus_noves, estadistiques
+    return candidates, fora_filtre, claus_noves, estadistiques, pendents_nous
 
 
 def ordre_escaneja(arguments, config):
@@ -146,7 +165,11 @@ def ordre_escaneja(arguments, config):
     errors = []
     brutes = recull_ofertes(config, filtre, errors)
     vistes = estat.carrega_vistes()
-    avaluades, fora_filtre, claus_noves, estadistiques = processa(brutes, config, filtre, vistes, arguments.sense_ia, errors)
+    pendents = [Oferta.de_dict(element) for element in estat.carrega_pendents()]
+    avaluades, fora_filtre, claus_noves, estadistiques, pendents_nous = processa(
+        brutes, config, filtre, vistes, arguments.sense_ia, errors, pendents
+    )
+    estat.desa_pendents(pendents_nous)
 
     estat.desa_informe_dia(dia, avaluades, estadistiques)
     dades_dia = estat.carrega_informe_dia(dia)
@@ -211,7 +234,7 @@ def ordre_envia(arguments, config):
 def ordre_prova(arguments, config):
     dia = ara().date().isoformat()
     filtre = filtres.Filtre(config.get("filtres", {}))
-    avaluades, _, _, estadistiques = processa(ofertes_de_prova(), config, filtre, {}, arguments.sense_ia, [])
+    avaluades, _, _, estadistiques, _ = processa(ofertes_de_prova(), config, filtre, {}, arguments.sense_ia, [])
     cos_markdown = informe.markdown(avaluades, dia, estadistiques)
     print(cos_markdown)
     cos = informe.html_correu(avaluades, dia, estadistiques)

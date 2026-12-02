@@ -20,10 +20,14 @@ de feina noves i has de decidir què n'ha de fer. Avui és {avui}.
 Per a cada oferta dona dues xifres diferents:
 - compatibilitat (0-100): com d'ajustat és el perfil als requisits i com encaixa la posició
   amb els seus objectius (sector, ciutat, tipus de feina, camí cap a la Xina).
-- probabilitat (0-100): probabilitat realista que el cridin i acabin acceptant-lo, tenint en
-  compte la competència habitual per a aquesta posició, si li cal visat o patrocini, idiomes,
-  anys d'experiència, si és una empresa molt selectiva i si és pràctica o feina. Sigues
-  realista: per a posicions molt competides o a l'estranger amb visat, rarament passa del 30%.
+- probabilitat (0-100): probabilitat que, si hi aplica, acabi rebent l'oferta de feina (ser
+  l'escollit), no només que el cridin a entrevista. Parteix de la realitat de les candidatures
+  en línia, on la gran majoria de candidats no reben oferta:
+    · cas habitual: 1-5%
+    · encaix excel·lent, empresa poc coneguda o poca competència: 5-10%
+    · grans tecnològiques, videojocs coneguts o banca/quant, sobretot a l'estranger amb visat: 1-3%
+    · gairebé mai per sobre del 15%, i mai per sobre del 25%.
+  Ajusta-ho segons visat, idiomes, anys d'experiència i si és pràctica o feina.
 
 Classifica-la en una categoria:
 - APLICA: encaix bo i opcions raonables d'entrar. Ha d'aplicar ara.

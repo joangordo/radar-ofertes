@@ -7,6 +7,7 @@ scraping dels agregadors. Només cal saber l'identificador de cada empresa.
 import html
 import logging
 import re
+import time
 from datetime import datetime, timezone
 
 import requests
@@ -16,6 +17,21 @@ from radar.model import Oferta
 log = logging.getLogger(__name__)
 
 CAPCALERES = {"User-Agent": "Mozilla/5.0 (radar-ofertes; ús personal)", "Accept": "application/json"}
+
+
+def _peticio(metode, url, **opcions):
+    # Workday i altres portals tornen 429 si es fan massa peticions seguides: s'espera i es reintenta
+    for intent in range(4):
+        resposta = requests.request(metode, url, timeout=30, **opcions)
+        if resposta.status_code != 429:
+            resposta.raise_for_status()
+            time.sleep(1.5)
+            return resposta
+        espera = 20 * (intent + 1)
+        log.warning("  429 a %s: s'espera %d s", url.split("?")[0], espera)
+        time.sleep(espera)
+    resposta.raise_for_status()
+    return resposta
 
 
 def treu_html(text):
@@ -172,8 +188,7 @@ def descobreix_lloc_workday(base, tenant):
 
 
 def _detall_workday(base, tenant, lloc, cami):
-    resposta = requests.get(f"{base}/wday/cxs/{tenant}/{lloc}{cami}", headers=CAPCALERES, timeout=30)
-    resposta.raise_for_status()
+    resposta = _peticio("GET", f"{base}/wday/cxs/{tenant}/{lloc}{cami}", headers=CAPCALERES)
     informacio = resposta.json().get("jobPostingInfo", {})
     ubicacions = [informacio.get("location", "")] + list(informacio.get("additionalLocations") or [])
     return treu_html(informacio.get("jobDescription", "")), "; ".join(lloc for lloc in ubicacions if lloc)
@@ -189,8 +204,7 @@ def workday(empresa, config, passa_filtre):
     for terme in config.get("termes", ["data"]):
         for pagina in range(config.get("pagines", 3)):
             cos = {"appliedFacets": {}, "limit": 20, "offset": pagina * 20, "searchText": terme}
-            resposta = requests.post(url_cerca, json=cos, headers=CAPCALERES, timeout=30)
-            resposta.raise_for_status()
+            resposta = _peticio("POST", url_cerca, json=cos, headers=CAPCALERES)
             publicacions = resposta.json().get("jobPostings", [])
             total += len(publicacions)
             for feina in publicacions:

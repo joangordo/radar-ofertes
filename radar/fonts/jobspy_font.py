@@ -18,6 +18,8 @@ log = logging.getLogger(__name__)
 
 # A JobSpy, "seek" és la plataforma de JobsDB (Hong Kong) i JobStreet (Singapur)
 NOMS_PORTALS = {"seek": "jobsdb/jobstreet"}
+MAX_REINTENTS = 10
+REINTENTS_FETS = 0
 
 
 def _text(valor):
@@ -46,7 +48,7 @@ def descripcio_linkedin(id_font):
     return bloc.get_text("\n", strip=True)
 
 
-def _cerca(portal, terme, ubicacio, config, errors_portals):
+def _cerca(portal, terme, ubicacio, config, errors_portals, reintent=True):
     from jobspy import scrape_jobs
 
     try:
@@ -68,7 +70,16 @@ def _cerca(portal, terme, ubicacio, config, errors_portals):
         log.warning("  %s ha fallat: %s", portal, error)
         return []
 
-    for nom_portal, missatge in (taula.attrs.get("errors", {}) or {}).items():
+    errors_taula = taula.attrs.get("errors", {}) or {}
+    global REINTENTS_FETS
+    if errors_taula and reintent and len(taula) == 0 and REINTENTS_FETS < MAX_REINTENTS:
+        # Normalment és un bloqueig temporal: una pausa llarga i un segon intent
+        # (amb un límit total perquè l'escaneig no s'allargui massa)
+        REINTENTS_FETS += 1
+        log.warning("  %s bloquejat; s'espera 45 s i es reintenta", portal)
+        time.sleep(45)
+        return _cerca(portal, terme, ubicacio, config, errors_portals, reintent=False)
+    for nom_portal, missatge in errors_taula.items():
         errors_portals[nom_portal] = errors_portals.get(nom_portal, 0) + 1
         log.warning("  %s: %s", nom_portal, missatge)
 
@@ -106,7 +117,7 @@ def recull(config, errors=None):
             for portal in ubicacio.get("portals", ["linkedin"]):
                 log.info("%s: '%s' a %s", portal, terme, ubicacio["nom"])
                 ofertes.extend(_cerca(portal, terme, ubicacio, generals, errors_portals))
-                time.sleep(pausa)
+                time.sleep(pausa + random.uniform(0, 3))
 
     # 2. Empreses seguides: totes les ofertes noves de l'empresa a LinkedIn (es filtren després)
     seguides = config.get("empreses_linkedin", {})
@@ -119,7 +130,7 @@ def recull(config, errors=None):
             for oferta in trobades:
                 if nom_net in neteja_empresa(oferta.empresa):
                     ofertes.append(oferta)
-            time.sleep(pausa)
+            time.sleep(pausa + random.uniform(0, 3))
 
     if errors is not None:
         for portal, vegades in errors_portals.items():

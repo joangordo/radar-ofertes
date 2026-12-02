@@ -140,7 +140,7 @@ def _targeta(oferta, clau, color):
         + (
             _insignia("Probabilitat: cal IA", "#8c959f")
             if oferta.avaluat_per == "heuristica"
-            else _insignia(f"Probabilitat {oferta.probabilitat}%", _color_percentatge(oferta.probabilitat, 30, 15))
+            else _insignia(f"Probabilitat {oferta.probabilitat}%", _color_percentatge(oferta.probabilitat, 8, 3))
         )
         + "</div>",
         f"<div style='font-size:13px'><b>Per què:</b> {_e(oferta.motius)}</div>",
