@@ -161,6 +161,9 @@ def processa(brutes, config, filtre, vistes, sense_ia, errors, pendents=None):
 
 def ordre_escaneja(arguments, config):
     dia = ara().date().isoformat()
+    if estat.ja_fet_avui("escaneig", dia) and not arguments.forca:
+        log.info("L'escaneig d'avui ja està fet: no es repeteix (fes servir --forca per repetir-lo)")
+        return
     filtre = filtres.Filtre(config.get("filtres", {}))
     errors = []
     brutes = recull_ofertes(config, filtre, errors)
@@ -181,6 +184,7 @@ def ordre_escaneja(arguments, config):
     estat.afegeix_historial(avaluades, dia, "avaluada")
     estat.afegeix_historial(fora_filtre, dia, "fora_filtre")
     estat.desa_vistes(vistes, claus_noves, dia)
+    estat.marca_fet("escaneig", dia)
     # El repositori és públic: al resum de GitHub només hi van xifres, mai les ofertes avaluades
     grups, _ = informe.agrupa(totes)
     resum = f"## Escaneig {dia}\n\n{informe._resum(grups)} · noves {estadistiques['noves']} · avaluades {estadistiques['filtrades']}"
@@ -207,9 +211,13 @@ def assumpte_correu(ofertes, dia):
 
 def ordre_envia(arguments, config):
     config_correu = config.get("correu", {})
+    dia = ara().date().isoformat()
+    if estat.ja_fet_avui("correu", dia) and not arguments.forca:
+        log.info("El correu d'avui ja s'ha enviat: no es repeteix (fes servir --forca per tornar-lo a enviar)")
+        return
     if arguments.espera_fins:
         espera_fins(arguments.espera_fins)
-    dia = ara().date().isoformat()
+        dia = ara().date().isoformat()
     destinatari = config_correu.get("destinatari", "")
     dades_dia = estat.carrega_informe_dia(dia)
     if dades_dia is None:
@@ -229,6 +237,8 @@ def ordre_envia(arguments, config):
     cos_markdown = informe.markdown(ofertes, dia, dades_dia["estadistiques"], recordatoris)
     notificacions.envia(assumpte_correu(ofertes, dia), cos, cos_markdown, destinatari)
     estat.marca_recordatoris([fila["clau"] for fila in recordatoris])
+    # Només es marca com a enviat el correu bo: si l'escaneig no havia acabat, es podrà tornar a provar
+    estat.marca_fet("correu", dia)
 
 
 def ordre_prova(arguments, config):
@@ -277,8 +287,10 @@ def main():
     subordres = parser.add_subparsers(dest="ordre", required=True)
     escaneja = subordres.add_parser("escaneja")
     escaneja.add_argument("--sense-ia", action="store_true")
+    escaneja.add_argument("--forca", action="store_true", help="repeteix l'escaneig encara que avui ja s'hagi fet")
     envia = subordres.add_parser("envia")
     envia.add_argument("--espera-fins", help="hora local HH:MM fins a la qual esperar abans d'enviar")
+    envia.add_argument("--forca", action="store_true", help="envia el correu encara que avui ja s'hagi enviat")
     prova = subordres.add_parser("prova")
     prova.add_argument("--sense-ia", action="store_true")
     prova.add_argument("--envia", action="store_true", help="envia el correu de prova")

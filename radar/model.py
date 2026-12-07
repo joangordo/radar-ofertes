@@ -51,7 +51,8 @@ class Oferta:
     # Camps que s'omplen després del filtratge i l'avaluació
     ja_aplicada: bool = False
     categoria: str = ""
-    compatibilitat: int = 0
+    compatibilitat: int = 0      # indicador 1: encaix amb les prioritats del candidat
+    requisits: int = 0           # indicador 2: compliment dels requisits de l'empresa
     probabilitat: int = 0
     motius: str = ""
     compte: str = ""
@@ -80,8 +81,8 @@ class Oferta:
 
     @property
     def prioritat(self):
-        # Ordre dins de cada apartat: encaix i opcions reals pesen igual
-        return self.compatibilitat * max(self.probabilitat, 1)
+        # Ordre dins de cada apartat: els tres indicadors pesen alhora
+        return self.compatibilitat * self.requisits * max(self.probabilitat, 1)
 
     def a_dict(self):
         dades = {}

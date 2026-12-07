@@ -32,6 +32,7 @@ jobspy:
       - {nom: "Beijing, China", pais: china, portals: [linkedin, indeed]}
       - {nom: "China", pais: china, portals: [linkedin]}
       - {nom: "Hong Kong", pais: hong kong, portals: [linkedin, seek]}
+      - {nom: "Taiwan", pais: taiwan, portals: [linkedin, indeed]}
       - {nom: "Singapore", pais: singapore, portals: [linkedin, indeed, seek]}
       - {nom: "Barcelona, Spain", pais: spain, portals: [linkedin, indeed]}
       - {nom: "Spain", pais: spain, remot: true, portals: [linkedin]}
@@ -189,6 +190,15 @@ filtres:
     - 杭州
     - 成都
     - hong kong
+    - taiwan
+    - taipei
+    - hsinchu
+    - taichung
+    - kaohsiung
+    - 台北
+    - 台灣
+    - 台湾
+    - 新竹
     - singapore
     - barcelona
     - catalonia
@@ -274,13 +284,15 @@ heuristica:
     - NetEase
     - miHoYo
     - NVIDIA
-  # Ordre del perfil: Shanghai 1 · Chengdu 3 · Pequín 4 · resta Xina 5 · Barcelona/remot 5,5 · HK 6 · Singapur 6,5
+  # Ordre del perfil: Shanghai 1 · Chengdu 2 · Pequín 4 · resta Xina 5 · Barcelona/remot 5,5 · HK i Taiwan 6 · Singapur 6,5
   ubicacions_preferides:
     shanghai: 20
-    chengdu: 14
+    chengdu: 17
     beijing: 12
     china: 10
     barcelona: 9
     remote: 9
     hong kong: 8
+    taiwan: 8
+    taipei: 8
     singapore: 7

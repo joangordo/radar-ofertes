@@ -75,7 +75,7 @@ def markdown(ofertes, dia, estadistiques, recordatoris=None):
         for oferta in llista:
             linies.append(f"### [{oferta.titol}]({oferta.url}) · {oferta.empresa}")
             linies.append(
-                f"**Compatibilitat {oferta.compatibilitat}% · Probabilitat {oferta.probabilitat}%** · "
+                f"**Prioritats {oferta.compatibilitat} · Requisits {oferta.requisits} · Oferta {oferta.probabilitat}%** · "
                 f"{oferta.ubicacio}{' · remot' if oferta.remot else ''} · {oferta.tipus} · {oferta.font}"
             )
             linies.append("")
@@ -136,11 +136,12 @@ def _targeta(oferta, clau, color):
         f"<div style='color:#57606a;font-size:13px;margin:2px 0 6px 0'>{_e(oferta.empresa)} · {_e(oferta.ubicacio)}"
         f"{' · remot' if oferta.remot else ''} · {_e(oferta.tipus)} · {_e(oferta.font)}</div>",
         "<div style='margin-bottom:6px'>"
-        + _insignia(f"Compatibilitat {oferta.compatibilitat}%", _color_percentatge(oferta.compatibilitat))
+        + _insignia(f"Prioritats {oferta.compatibilitat}", _color_percentatge(oferta.compatibilitat))
+        + _insignia(f"Requisits {oferta.requisits}", _color_percentatge(oferta.requisits))
         + (
-            _insignia("Probabilitat: cal IA", "#8c959f")
+            _insignia("Oferta: cal IA", "#8c959f")
             if oferta.avaluat_per == "heuristica"
-            else _insignia(f"Probabilitat {oferta.probabilitat}%", _color_percentatge(oferta.probabilitat, 8, 3))
+            else _insignia(f"Oferta {oferta.probabilitat}%", _color_percentatge(oferta.probabilitat, 8, 3))
         )
         + "</div>",
         f"<div style='font-size:13px'><b>Per què:</b> {_e(oferta.motius)}</div>",
@@ -171,7 +172,7 @@ def _linia_compacta(oferta, clau):
         "<div style='font-size:13px;margin:0 0 9px 0;line-height:1.45'>",
         f"<a href='{_e(oferta.url)}' style='color:#0969da;font-weight:bold;text-decoration:none'>{_e(oferta.titol)}</a>"
         f" · {_e(oferta.empresa)} · {_e(oferta.ubicacio)}{' · remot' if oferta.remot else ''}"
-        f" · <b>{oferta.compatibilitat}%</b> / <b>{probabilitat}</b><br>",
+        f" · P <b>{oferta.compatibilitat}</b> · R <b>{oferta.requisits}</b> · O <b>{probabilitat}</b><br>",
         f"<span style='color:#57606a'>{_e(oferta.motius)}</span>",
     ]
     if oferta.compte:
@@ -232,7 +233,7 @@ def html_correu(ofertes, dia, estadistiques, recordatoris=None, url_informe=""):
                 peces.append(
                     f"<div style='font-size:12px;color:#57606a;margin-bottom:3px'>• "
                     f"<a href='{_e(oferta.url)}' style='color:#57606a'>{_e(oferta.titol)}</a> · {_e(oferta.empresa)} · "
-                    f"{oferta.compatibilitat}% — {_e(oferta.motius)}</div>"
+                    f"P {oferta.compatibilitat} · R {oferta.requisits} — {_e(oferta.motius)}</div>"
                 )
             if len(llista) > MAX_DESCARTADES_CORREU:
                 peces.append(f"<div style='font-size:12px;color:#57606a'>… i {len(llista) - MAX_DESCARTADES_CORREU} més a l'informe complet.</div>")
@@ -241,7 +242,7 @@ def html_correu(ofertes, dia, estadistiques, recordatoris=None, url_informe=""):
             for oferta in llista:
                 peces.append(_targeta(oferta, clau, color))
         else:
-            peces.append("<div style='font-size:11px;color:#8c959f;margin-bottom:6px'>compatibilitat / probabilitat</div>")
+            peces.append("<div style='font-size:11px;color:#8c959f;margin-bottom:6px'>P = prioritats · R = requisits · O = probabilitat d'oferta</div>")
             for oferta in llista:
                 peces.append(_linia_compacta(oferta, clau))
 
@@ -250,7 +251,10 @@ def html_correu(ofertes, dia, estadistiques, recordatoris=None, url_informe=""):
         for oferta in aplicades:
             peces.append(f"<div style='font-size:12px;color:#57606a'>• <a href='{_e(oferta.url)}'>{_e(oferta.titol)}</a> · {_e(oferta.empresa)} (tornada a publicar)</div>")
 
-    peu = "Compatibilitat = encaix amb el perfil i objectius · Probabilitat = estimació d'opcions reals de ser acceptat."
+    peu = (
+        "Prioritats = encaix amb les teves prioritats (0-100) · Requisits = compliment del que demana "
+        "l'empresa (0-100) · Oferta = probabilitat estimada de rebre una oferta sòlida."
+    )
     if url_informe:
         peu = peu + f" <a href='{_e(url_informe)}'>Informe complet i historial</a>."
     peces.append(f"<p style='color:#8c959f;font-size:11px;margin-top:24px'>{peu}</p>")

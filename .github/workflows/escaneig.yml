@@ -1,8 +1,10 @@
 name: 1 · Escaneig d'ofertes
 
-# Cada dia a les 06:27 (hora de Barcelona) recorre els portals i desa l'informe del dia.
-# GitHub només entén hores UTC: hi ha dues hores programades (estiu i hivern) i un pas
-# comprova quina toca segons l'horari vigent, de manera que sempre s'executa a les 06:27.
+# Recorre els portals i desa l'informe del dia.
+# L'hora bona la marca un servei extern (cron-job.org) que el llança cada dia a les 06:00 per
+# l'API de GitHub (workflow_dispatch), perquè les execucions programades de GitHub poden arribar
+# amb hores de retard. Les dues hores programades de sota queden com a reserva: si l'escaneig
+# d'avui ja s'ha fet, no fan res.
 on:
   schedule:
     - cron: "27 4 * * *"   # 06:27 a l'estiu (UTC+2)
@@ -16,6 +18,10 @@ on:
         default: escaneja
       sense_ia:
         description: "Avaluar només amb l'heurística (sense gastar API)"
+        type: boolean
+        default: false
+      forca:
+        description: "Repetir l'escaneig encara que avui ja s'hagi fet"
         type: boolean
         default: false
 
@@ -82,6 +88,7 @@ jobs:
           OPCIONS=""
           if [ "${{ inputs.sense_ia }}" = "true" ] && [ "$MODE" != "comprova-portals" ]; then OPCIONS="--sense-ia"; fi
           if [ "$MODE" = "prova" ]; then OPCIONS="$OPCIONS --envia"; fi
+          if [ "$MODE" = "escaneja" ] && [ "${{ inputs.forca }}" = "true" ]; then OPCIONS="$OPCIONS --forca"; fi
           python -m radar $MODE $OPCIONS
 
       - name: Xifra i desa l'estat

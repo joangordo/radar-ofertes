@@ -1,13 +1,19 @@
 name: 2 · Correu diari
 
-# Cada dia s'engega a les 07:52 (hora de Barcelona), espera fins a les 08:00 i envia el correu
-# amb l'informe de l'escaneig del matí. Comparteix grup de concurrència amb l'escaneig: si
-# l'escaneig encara no ha acabat, el correu s'espera que acabi.
+# Envia el correu amb l'informe de l'escaneig del matí. El llança cron-job.org a les 07:50 i
+# espera fins a les 08:00. Comparteix grup de concurrència amb l'escaneig: si l'escaneig encara
+# no ha acabat, el correu s'espera que acabi. Les hores programades de sota queden com a
+# reserva: si el correu d'avui ja s'ha enviat, no fan res.
 on:
   schedule:
     - cron: "52 5 * * *"   # 07:52 a l'estiu (UTC+2)
     - cron: "52 6 * * *"   # 07:52 a l'hivern (UTC+1)
   workflow_dispatch:
+    inputs:
+      forca:
+        description: "Tornar a enviar el correu encara que avui ja s'hagi enviat"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -60,11 +66,10 @@ jobs:
         run: |
           git pull --quiet
           python -m radar desxifra
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            python -m radar envia --espera-fins 08:00
-          else
-            python -m radar envia
-          fi
+          OPCIONS=""
+          if [ "${{ inputs.forca }}" = "true" ]; then OPCIONS="--forca"; fi
+          # Si arriba abans de les 8:00, espera; si arriba més tard, envia de seguida
+          python -m radar envia --espera-fins 08:00 $OPCIONS
           python -m radar xifra
 
       - name: Desa els recordatoris enviats

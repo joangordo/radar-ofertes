@@ -10,7 +10,7 @@ RUTA_HISTORIAL = CARPETA_DADES / "historial.csv"
 RUTA_RECORDATORIS = CARPETA_DADES / "recordatoris_enviats.json"
 
 COLUMNES_HISTORIAL = [
-    "data_radar", "estat", "categoria", "compatibilitat", "probabilitat", "titol", "empresa",
+    "data_radar", "estat", "categoria", "compatibilitat", "requisits", "probabilitat", "titol", "empresa",
     "ubicacio", "tipus", "motius", "compte", "quan_aplicar", "data_recordatori", "focus_cv", "condicions",
     "ja_aplicada", "font", "url", "data_publicacio", "avaluat_per", "clau",
 ]
@@ -66,6 +66,20 @@ def desa_pendents(ofertes, maxim=400):
     # Límit per si la IA falla molts dies seguits: es guarden les més compatibles
     ordenades = sorted(ofertes, key=lambda oferta: -oferta.compatibilitat)
     _escriu_json(RUTA_PENDENTS, [oferta.a_dict() for oferta in ordenades[:maxim]])
+
+
+RUTA_EXECUCIONS = CARPETA_DADES / "execucions.json"
+
+
+def ja_fet_avui(tasca, dia):
+    # Evita repetir l'escaneig o el correu si GitHub llança tard una execució programada
+    return _llegeix_json(RUTA_EXECUCIONS, {}).get(tasca) == dia
+
+
+def marca_fet(tasca, dia):
+    execucions = _llegeix_json(RUTA_EXECUCIONS, {})
+    execucions[tasca] = dia
+    _escriu_json(RUTA_EXECUCIONS, execucions)
 
 
 def ruta_informe_json(dia):

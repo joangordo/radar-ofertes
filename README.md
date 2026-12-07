@@ -2,8 +2,15 @@
 
 Cada matí, GitHub Actions recorre portals de feina i webs d'empreses, es queda amb les ofertes
 **noves**, les avalua contra un perfil amb Claude i a les **08:00** envia un correu amb cada
-oferta classificada, amb el % de **compatibilitat**, el % de **probabilitat de ser acceptat**
-i l'enllaç:
+oferta classificada i l'enllaç. Cada oferta porta tres indicadors:
+
+| Indicador | Què mesura |
+|---|---|
+| **Prioritats** (0-100) | Encaix amb les prioritats del perfil: ubicació, sector, empresa, feina o pràctiques |
+| **Requisits** (0-100) | Fins a quin punt es compleix el que demana l'empresa |
+| **Oferta** (%) | Probabilitat estimada de rebre una oferta sòlida (habitualment 1-5 %) |
+
+La recomanació combina els tres:
 
 | Apartat | Què vol dir |
 |---|---|
@@ -55,6 +62,27 @@ no s'hi veuen mai:
 
 Quan canviïs el perfil, actualitza `config/perfil.md` en local i torna a enganxar-lo al secret
 `PERFIL_CANDIDAT`.
+
+## Rellotge puntual (cron-job.org)
+
+Les execucions programades de GitHub poden arribar amb hores de retard. Per això l'hora bona
+la marca [cron-job.org](https://cron-job.org), que llança els workflows per l'API de GitHub.
+Les hores programades als workflows queden de reserva: si l'escaneig o el correu d'avui ja
+s'han fet, no fan res.
+
+1. Token de GitHub: *Settings (del compte) → Developer settings → Fine-grained tokens →
+   Generate new token*, només per al repositori `radar-ofertes`, amb el permís
+   **Actions: Read and write**.
+2. A cron-job.org, dues tasques (zona horària Europe/Madrid), totes dues amb mètode `POST`,
+   capçaleres `Authorization: Bearer EL_TEU_TOKEN`, `Accept: application/vnd.github+json` i
+   `X-GitHub-Api-Version: 2022-11-28`:
+
+   | Tasca | Hora | URL | Cos |
+   |---|---|---|---|
+   | Escaneig | 06:00 | `https://api.github.com/repos/USUARI/radar-ofertes/actions/workflows/escaneig.yml/dispatches` | `{"ref":"main","inputs":{"mode":"escaneja"}}` |
+   | Correu | 07:50 | `https://api.github.com/repos/USUARI/radar-ofertes/actions/workflows/correu.yml/dispatches` | `{"ref":"main"}` |
+
+   El "Test run" ha de tornar **204**.
 
 ## Ajustar-lo
 

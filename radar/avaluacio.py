@@ -17,10 +17,15 @@ MAX_CARACTERS_DESCRIPCIO = 9000
 INSTRUCCIONS = """Ets l'assessor de carrera del candidat descrit més avall. Cada dia reps ofertes
 de feina noves i has de decidir què n'ha de fer. Avui és {avui}.
 
-Per a cada oferta dona dues xifres diferents:
-- compatibilitat (0-100): com d'ajustat és el perfil als requisits i com encaixa la posició
-  amb els seus objectius (sector, ciutat, tipus de feina, camí cap a la Xina).
-- probabilitat (0-100): probabilitat que, si hi aplica, acabi rebent l'oferta de feina (ser
+Per a cada oferta dona tres indicadors independents, de 0 a 100:
+- prioritats: com encaixa l'oferta amb les PRIORITATS del candidat (ubicació segons el seu
+  ordre, sector, empresa, feina o pràctiques, possibilitat de contracte). No té en compte si
+  compleix els requisits: una pràctica a Riot Games a Shanghai té prioritats molt altes encara
+  que demani coses que no té.
+- requisits: fins a quin punt COMPLEIX els requisits que demana l'empresa (formació, anys
+  d'experiència, eines, idiomes, permís de treball, data de graduació). 100 = els compleix tots;
+  els "nice to have" pesen poc; un requisit eliminatori que no compleix el deixa per sota de 40.
+- probabilitat: probabilitat que, si hi aplica, acabi rebent l'oferta de feina (ser
   l'escollit), no només que el cridin a entrevista. Parteix de la realitat de les candidatures
   en línia, on la gran majoria de candidats no reben oferta:
     · cas habitual: 1-5%
@@ -28,6 +33,14 @@ Per a cada oferta dona dues xifres diferents:
     · grans tecnològiques, videojocs coneguts o banca/quant, sobretot a l'estranger amb visat: 1-3%
     · gairebé mai per sobre del 15%, i mai per sobre del 25%.
   Ajusta-ho segons visat, idiomes, anys d'experiència i si és pràctica o feina.
+
+Fes servir els tres indicadors junts per triar la categoria:
+- APLICA: prioritats >= 60, requisits >= 60 i probabilitat >= 3. També si prioritats >= 80,
+  requisits >= 50 i probabilitat >= 2 (una oportunitat molt prioritària on val la pena provar-ho).
+- SECUNDARIA: requisits >= 50, però prioritats per sota de 60 o probabilitat de 1-2.
+- DESCARTADA: requisits per sota de 40, o prioritats per sota de 30.
+- MES_ENDAVANT i ACLARIR segons les definicions de sota, independentment dels números.
+A "motius" explica breument d'on surten els tres números.
 
 Classifica-la en una categoria:
 - APLICA: encaix bo i opcions raonables d'entrar. Ha d'aplicar ara.
@@ -63,7 +76,8 @@ EINA = {
         "type": "object",
         "properties": {
             "categoria": {"type": "string", "enum": CATEGORIES},
-            "compatibilitat": {"type": "integer", "minimum": 0, "maximum": 100},
+            "prioritats": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Encaix amb les prioritats del candidat"},
+            "requisits": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Compliment dels requisits de l'empresa"},
             "probabilitat": {"type": "integer", "minimum": 0, "maximum": 100},
             "tipus": {"type": "string", "enum": ["feina", "graduate", "practiques", "altres"]},
             "motius": {"type": "string", "description": "Per què encaixa o no (català, breu)"},
@@ -82,7 +96,7 @@ EINA = {
                 "description": "Quin CV fer servir o què destacar (p. ex. 'Bioestadística', 'ML/IA', 'Analista de dades', 'Quant')",
             },
         },
-        "required": ["categoria", "compatibilitat", "probabilitat", "tipus", "motius", "compte", "focus_cv"],
+        "required": ["categoria", "prioritats", "requisits", "probabilitat", "tipus", "motius", "compte", "focus_cv"],
     },
 }
 
@@ -136,7 +150,8 @@ def avalua_amb_ia(ofertes, perfil, model=None):
                 if resultat is None or resultat.get("categoria") not in CATEGORIES:
                     raise ValueError("la resposta no conté una avaluació vàlida")
                 oferta.categoria = resultat["categoria"]
-                oferta.compatibilitat = int(resultat["compatibilitat"])
+                oferta.compatibilitat = int(resultat["prioritats"])
+                oferta.requisits = int(resultat["requisits"])
                 oferta.probabilitat = int(resultat["probabilitat"])
                 oferta.tipus = resultat.get("tipus", "")
                 oferta.motius = resultat.get("motius", "")
@@ -191,9 +206,9 @@ def avalua_amb_heuristica(ofertes, config_heuristica):
             if " " + normalitza(paraula) + " " in text:
                 punts += pes
                 encerts.append(paraula)
+        # Les alertes (idioma, doctorat, nacionalitat...) són requisits, no prioritats
         for paraula, pes in negatives.items():
             if " " + normalitza(paraula) + " " in text:
-                punts -= pes
                 alertes.append(paraula)
         empresa = neteja_empresa(oferta.empresa)
         if any(objectiu and objectiu in empresa for objectiu in empreses):
@@ -205,7 +220,6 @@ def avalua_amb_heuristica(ofertes, config_heuristica):
                 punts += pes
                 break
         if es_massa_senior(oferta.descripcio):
-            punts -= 25
             alertes.append("molts anys d'experiència")
 
         if " intern " in titol or " internship " in titol or "实习" in titol:
@@ -216,9 +230,19 @@ def avalua_amb_heuristica(ofertes, config_heuristica):
             oferta.tipus = "feina"
 
         oferta.compatibilitat = max(0, min(100, punts))
+        # Requisits: es parteix d'un encaix raonable i cada alerta n'hi treu
+        requisits = 70
+        for paraula, pes in negatives.items():
+            if " " + normalitza(paraula) + " " in text:
+                requisits -= pes
+        if es_massa_senior(oferta.descripcio):
+            requisits -= 30
+        oferta.requisits = max(0, min(100, requisits))
         # Sense IA no hi ha manera seriosa d'estimar la probabilitat: es deixa a 0 i el correu ho indica
         oferta.probabilitat = 0
-        if oferta.compatibilitat >= 75:
+        if oferta.requisits < 40:
+            oferta.categoria = "DESCARTADA"
+        elif oferta.compatibilitat >= 75:
             oferta.categoria = "APLICA"
         elif oferta.compatibilitat >= 60:
             oferta.categoria = "SECUNDARIA"
