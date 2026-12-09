@@ -60,6 +60,7 @@ class Oferta:
     data_recordatori: str = ""
     focus_cv: str = ""
     condicions: str = ""
+    porta_xina: str = ""         # si és bona porta d'entrada a una feina de dades a la Xina
     tipus: str = ""
     avaluat_per: str = ""
     fonts_extra: list = field(default_factory=list)
@@ -81,8 +82,15 @@ class Oferta:
 
     @property
     def prioritat(self):
-        # Ordre dins de cada apartat: els tres indicadors pesen alhora
-        return self.compatibilitat * self.requisits * max(self.probabilitat, 1)
+        # Ordre dins de cada apartat: els tres indicadors pesen alhora, i una bona porta
+        # d'entrada a la Xina fa pujar l'oferta dins del seu apartat
+        valor = self.compatibilitat * self.requisits * max(self.probabilitat, 1)
+        nivell = normalitza(self.porta_xina).split(" ")[0] if self.porta_xina else ""
+        if nivell == "alta":
+            valor = valor * 1.3
+        elif nivell == "mitjana":
+            valor = valor * 1.1
+        return valor
 
     def a_dict(self):
         dades = {}

@@ -45,7 +45,7 @@ jobspy:
     ubicacions:
       - {nom: "China", pais: china}
     empreses:
-      # Videojocs (prioritat màxima)
+      # Videojocs
       - Riot Games
       - ByteDance
       - TikTok
@@ -169,6 +169,50 @@ filtres:
     - architect
     - sales
     - data entry
+    # Rols que no són del món data ni zona grisa però hi poden colar-se per "AI"
+    - robot*
+    - robotics
+    - embedded
+    - 机器人
+  # Empreses de videojocs: a més dels títols de dades, hi passen rols d'anàlisi, producte o
+  # estratègia (la IA els avalua com a "Joc, no data" i només els deixa si compleix molts requisits)
+  empreses_joc:
+    - Riot Games
+    - HoYoverse
+    - miHoYo
+    - NetEase
+    - Scopely
+    - Ubisoft
+    - Electronic Arts
+    - Lilith
+    - Papergames
+    - Hypergryph
+    - Blizzard
+    - Level Infinite
+    - Perfect World
+    - Socialpoint
+    - King
+    - Gameloft
+    - Rovio
+  titol_inclou_joc:
+    - analyst
+    - insight*
+    - research*
+    - strateg*
+    - product
+    - market*
+    - business
+    - monetization
+    - economy
+    - live ops
+    - liveops
+    - operations
+    - intern*
+    - graduate
+    - trainee
+    - 分析
+    - 运营
+    - 策略
     - recruiter
     - 资深
     - 高级
@@ -247,10 +291,10 @@ heuristica:
     entry level: 8
     clinical: 6
     pharma: 6
-    gaming: 15
-    games: 12
-    game: 10
-    player: 6
+    # El sector pesa poc: com a màxim 1-2 punts per sobre d'un altre sector
+    gaming: 2
+    games: 1
+    game: 1
     english: 3
   paraules_negatives:
     fluent mandarin: 30
@@ -261,6 +305,8 @@ heuristica:
     phd degree: 15
     us citizen: 40
     security clearance: 40
+  # Punts extra per a una empresa de la llista (abans 15): el que pesa és el rol, no l'empresa
+  pes_empresa_objectiu: 2
   empreses_objectiu:
     - Electronic Arts
     - HoYoverse

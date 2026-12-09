@@ -85,6 +85,8 @@ def markdown(ofertes, dia, estadistiques, recordatoris=None):
                 linies.append(f"- **Quan:** {oferta.quan_aplicar} (recordatori: {oferta.data_recordatori or '—'})")
             if oferta.condicions:
                 linies.append(f"- **⭐ Condicions:** {oferta.condicions}")
+            if oferta.porta_xina:
+                linies.append(f"- **🇨🇳 Porta a la Xina:** {oferta.porta_xina}")
             if oferta.focus_cv:
                 linies.append(f"- **CV:** {oferta.focus_cv}")
             linies.append("")
@@ -156,6 +158,8 @@ def _targeta(oferta, clau, color):
         )
     if oferta.condicions:
         linies.append(f"<div style='font-size:13px;color:#1a7f37'><b>⭐ Condicions:</b> {_e(oferta.condicions)}</div>")
+    if oferta.porta_xina:
+        linies.append(f"<div style='font-size:13px;color:#bc4c00'><b>🇨🇳 Porta a la Xina:</b> {_e(oferta.porta_xina)}</div>")
     if oferta.focus_cv:
         linies.append(f"<div style='font-size:13px'><b>CV:</b> {_e(oferta.focus_cv)}</div>")
     linies.append(f"<div style='font-size:12px;margin-top:4px'><a href='{_e(oferta.url)}' style='color:#0969da'>{_e(oferta.url)}</a></div>")
@@ -182,6 +186,8 @@ def _linia_compacta(oferta, clau):
         peces.append(f"<br><span style='color:#57606a'><i>Quan:</i> {_e(oferta.quan_aplicar)}</span>")
     if oferta.condicions:
         peces.append(f"<br><span style='color:#1a7f37'>⭐ {_e(oferta.condicions)}</span>")
+    if oferta.porta_xina:
+        peces.append(f"<br><span style='color:#bc4c00'>🇨🇳 {_e(oferta.porta_xina)}</span>")
     peces.append("</div>")
     return "".join(peces)
 

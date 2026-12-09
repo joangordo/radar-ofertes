@@ -26,17 +26,31 @@ class Filtre:
     def __init__(self, config_filtres):
         self.inclou = _patro(config_filtres.get("titol_inclou", []))
         self.exclou = _patro(config_filtres.get("titol_exclou", []))
+        # A les empreses de videojocs també passen rols d'anàlisi o producte que no són de dades
+        self.empreses_joc = [neteja_empresa(nom) for nom in config_filtres.get("empreses_joc", [])]
+        self.inclou_joc = _patro(config_filtres.get("titol_inclou_joc", []))
         self.ubicacions = [normalitza(paraula) for paraula in config_filtres.get("ubicacions_valides", [])]
         # Zones massa àmplies (p. ex. "Spain"): només valen si la feina és en remot
         self.nomes_remot = [normalitza(paraula) for paraula in config_filtres.get("ubicacions_nomes_remot", [])]
 
-    def titol_valid(self, titol):
-        text = normalitza(titol)
-        if self.inclou is not None and not self.inclou.search(text):
+    def es_empresa_joc(self, empresa):
+        nom = neteja_empresa(empresa)
+        if not nom:
             return False
+        for empresa_joc in self.empreses_joc:
+            if empresa_joc and empresa_joc in nom:
+                return True
+        return False
+
+    def titol_valid(self, titol, empresa=""):
+        text = normalitza(titol)
         if self.exclou is not None and self.exclou.search(text):
             return False
-        return True
+        if self.inclou is None or self.inclou.search(text):
+            return True
+        if self.inclou_joc is not None and self.es_empresa_joc(empresa):
+            return bool(self.inclou_joc.search(text))
+        return False
 
     def ubicacio_valida(self, ubicacio, remot=False):
         if not self.ubicacions:
@@ -52,8 +66,8 @@ class Filtre:
         es_remot = remot or "remot" in text or "teletrabajo" in text
         return es_remot and any(paraula in text for paraula in self.nomes_remot)
 
-    def passa(self, titol, ubicacio, remot=False):
-        return self.titol_valid(titol) and self.ubicacio_valida(ubicacio, remot)
+    def passa(self, titol, ubicacio, remot=False, empresa=""):
+        return self.titol_valid(titol, empresa) and self.ubicacio_valida(ubicacio, remot)
 
 
 def clau_regio(oferta, regions):

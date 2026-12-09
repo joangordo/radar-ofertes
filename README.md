@@ -6,7 +6,7 @@ oferta classificada i l'enllaç. Cada oferta porta tres indicadors:
 
 | Indicador | Què mesura |
 |---|---|
-| **Prioritats** (0-100) | Encaix amb les prioritats del perfil: ubicació, sector, empresa, feina o pràctiques |
+| **Prioritats** (0-100) | Encaix amb les prioritats del perfil: tipus de feina, ubicació, feina o pràctiques (el sector hi suma com a màxim 1-2 punts) |
 | **Requisits** (0-100) | Fins a quin punt es compleix el que demana l'empresa |
 | **Oferta** (%) | Probabilitat estimada de rebre una oferta sòlida (habitualment 1-5 %) |
 
@@ -18,7 +18,19 @@ La recomanació combina els tres:
 | 🔵 Aplicables però secundàries | Té sentit, però encaixa menys o les opcions són baixes |
 | 🟠 Per aplicar més endavant | Encara no és el moment; arriba un recordatori el dia indicat |
 | 🟡 Pendents d'aclarir | Pot ser bona, però abans cal comprovar alguna cosa |
-| ⚪ Descartades | Requisits eliminatoris o fora de les prioritats, amb el motiu |
+| ⚪ Descartades | No és del món data, requisits eliminatoris o fora de les prioritats, amb el motiu |
+
+Tipus de rol que s'accepten:
+
+| Tipus | Com es tracta |
+|---|---|
+| Rol de dades | Avaluació normal |
+| Zona grisa (quantitatiu amb part de dades) | Secundària si Requisits ≥ 70 (o ≥ 60 amb porta a la Xina alta); Prioritats màx. 50 |
+| Empresa de videojocs, rol no de dades | Igual que la zona grisa |
+| La resta | Descartada |
+
+A les ofertes dubtoses o amb números baixos, el radar diu si són una bona **🇨🇳 porta d'entrada**
+a una feina de dades a la Xina (Alta, Mitjana o Baixa) i les ordena una mica més amunt si ho són.
 
 ```
 06:27  1 · Escaneig     LinkedIn · Indeed · JobsDB HK · JobStreet SG · Adzuna

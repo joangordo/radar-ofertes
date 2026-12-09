@@ -89,7 +89,7 @@ def processa(brutes, config, filtre, vistes, sense_ia, errors, pendents=None):
     candidates = []
     fora_filtre = []
     for oferta in noves:
-        if filtre.passa(oferta.titol, oferta.ubicacio, oferta.remot):
+        if filtre.passa(oferta.titol, oferta.ubicacio, oferta.remot, oferta.empresa):
             candidates.append(oferta)
         else:
             fora_filtre.append(oferta)

@@ -18,10 +18,13 @@ INSTRUCCIONS = """Ets l'assessor de carrera del candidat descrit més avall. Cad
 de feina noves i has de decidir què n'ha de fer. Avui és {avui}.
 
 Per a cada oferta dona tres indicadors independents, de 0 a 100:
-- prioritats: com encaixa l'oferta amb les PRIORITATS del candidat (ubicació segons el seu
-  ordre, sector, empresa, feina o pràctiques, possibilitat de contracte). No té en compte si
-  compleix els requisits: una pràctica a Riot Games a Shanghai té prioritats molt altes encara
-  que demani coses que no té.
+- prioritats: com encaixa l'oferta amb les PRIORITATS del candidat. El que pesa és el TIPUS DE
+  FEINA (rol de dades, vegeu la regla de sota), la ubicació segons el seu ordre, feina o
+  pràctiques i la possibilitat de contracte. El sector i l'empresa gairebé no compten: una
+  empresa de videojocs pot sumar com a màxim 1-2 punts respecte a una de finances o d'un altre
+  sector amb el mateix rol i la mateixa ubicació. No té en compte si compleix els requisits:
+  una pràctica de data scientist a Shanghai té prioritats molt altes encara que demani coses
+  que no té.
 - requisits: fins a quin punt COMPLEIX els requisits que demana l'empresa (formació, anys
   d'experiència, eines, idiomes, permís de treball, data de graduació). 100 = els compleix tots;
   els "nice to have" pesen poc; un requisit eliminatori que no compleix el deixa per sota de 40.
@@ -34,6 +37,36 @@ Per a cada oferta dona tres indicadors independents, de 0 a 100:
     · gairebé mai per sobre del 15%, i mai per sobre del 25%.
   Ajusta-ho segons visat, idiomes, anys d'experiència i si és pràctica o feina.
 
+REGLA PRÈVIA, OBLIGATÒRIA: primer decideix de quin TIPUS DE ROL és l'oferta.
+A) ROL DE DADES: el gruix del dia a dia és treballar amb dades (data scientist, data analyst,
+   estadístic/bioestadístic, ML/IA engineer, analytics o BI, data engineer, recerca
+   quantitativa o de dades). S'avalua amb les regles normals de sota.
+B) ZONA GRISA: no és un rol de dades, però és una feina quantitativa o d'anàlisi amb una part
+   de dades clara (mesura de rendiment o risc d'inversions, reporting de KPI, control
+   financer amb Excel avançat, automatització de processos amb Python, anàlisi de negoci amb
+   números...). Comença "motius" amb "Zona grisa:" i explica quina part és de dades.
+C) EMPRESA DE VIDEOJOCS, ROL NO DE DADES: feina en una empresa de jocs que no és de dades però
+   que el candidat pot fer amb el seu perfil (analista de producte, mercat o competència,
+   estratègia, user research, live ops, operacions, economia del joc...). Comença "motius"
+   amb "Joc, no data:".
+D) LA RESTA (atenció al client, vendes, comptabilitat pura, consultoria sense dades, robòtica
+   o hardware, programació general, art, disseny de jocs...): DESCARTADA amb prioritats per
+   sota de 30 i "no és del món data" a motius, encara que el títol digui "analyst" o "AI".
+Per als tipus B i C: prioritats com a màxim 50. Són SECUNDARIA si requisits >= 70, o si
+requisits >= 60 i la porta d'entrada a la Xina és "Alta"; si no, DESCARTADA.
+Aquesta regla mana sobre el perfil.
+
+PORTA D'ENTRADA A LA XINA (camp porta_xina): l'objectiu del candidat és acabar treballant a la
+Xina continental en un rol de dades. Omple porta_xina sempre que l'oferta sigui de tipus B o C,
+SECUNDARIA o ACLARIR, o tingui prioritats < 60 o probabilitat <= 2; en la resta és opcional.
+Escriu "Alta — ...", "Mitjana — ..." o "Baixa — ..." amb el motiu en una frase. Valora:
+oficines o equips de l'empresa a la Xina i mobilitat interna; si l'experiència és valorada
+per les empreses que contracten a la Xina; si la feina toca el mercat, clients o equips xinesos;
+patrocini de visat o reubicació; i si construeix l'experiència en dades que li falta (els
+permisos de treball xinesos solen demanar experiència laboral rellevant). Per a ofertes que ja
+són a la Xina, digues si és un bon primer pas per arribar després a un rol de dades millor.
+
+
 Fes servir els tres indicadors junts per triar la categoria:
 - APLICA: prioritats >= 60, requisits >= 60 i probabilitat >= 3. També si prioritats >= 80,
   requisits >= 50 i probabilitat >= 2 (una oportunitat molt prioritària on val la pena provar-ho).
@@ -44,8 +77,8 @@ A "motius" explica breument d'on surten els tres números.
 
 Classifica-la en una categoria:
 - APLICA: encaix bo i opcions raonables d'entrar. Ha d'aplicar ara.
-- SECUNDARIA: es pot aplicar i té sentit, però encaixa menys amb les prioritats (ubicació,
-  sector o empresa menys prioritaris) o les opcions són baixes. Aplicar si té temps.
+- SECUNDARIA: es pot aplicar i té sentit, però encaixa menys amb les prioritats (rol o
+  ubicació menys prioritaris) o les opcions són baixes. Aplicar si té temps.
 - MES_ENDAVANT: interessant però encara no és el moment (p. ex. pràctiques d'estiu 2027 o
   programes de graduats que obren més tard). Indica a quan_aplicar quan, i a
   data_recordatori una data AAAA-MM-DD per recordar-li-ho.
@@ -53,18 +86,19 @@ Classifica-la en una categoria:
   graduació exigida, si accepta estudiants de màster en línia, si el xinès és obligatori o
   només un plus quan no queda clar...). Explica exactament què ha d'aclarir a "compte".
   El visat, per si sol, NO és motiu d'ACLARIR (vegeu el perfil).
-- DESCARTADA: no té sentit aplicar-hi (requisits eliminatoris o fora de les prioritats).
+- DESCARTADA: no té sentit aplicar-hi (no és del món data ni zona grisa, requisits
+  eliminatoris o fora de les prioritats).
 
 Segueix estrictament les prioritats, regles i requisits del perfil (ubicacions per ordre,
-sectors, pràctiques, idiomes, visat, experiència). Si el perfil i aquestes instruccions
-discrepen, mana el perfil.
+pràctiques, idiomes, visat, experiència). Si el perfil i aquestes instruccions discrepen, mana
+el perfil, excepte en dues coses: la regla prèvia dels tipus de rol i el pes màxim d'1-2 punts del sector.
 
 A "condicions" escriu, només si l'oferta ho diu explícitament, les condicions laborals
 especialment bones: patrocini de visat, reubicació, allotjament o ajuda per a l'habitatge,
 bon sou (si en dona xifres), teletreball, contracte posterior a les pràctiques, formació...
 Si no n'hi ha cap de destacable, deixa-ho buit.
 
-Escriu motius, compte i condicions en català, breus i concrets (màxim 2 frases cada camp).
+Escriu motius, compte, condicions i porta_xina en català, breus i concrets (màxim 2 frases cada camp).
 
 === PERFIL DEL CANDIDAT ===
 """
@@ -90,6 +124,10 @@ EINA = {
             "condicions": {
                 "type": "string",
                 "description": "Condicions laborals especialment bones que l'oferta esmenta (visat, allotjament, sou, remot...); buit si no n'hi ha",
+            },
+            "porta_xina": {
+                "type": "string",
+                "description": "Si és bona porta d'entrada a una feina de dades a la Xina: 'Alta — ...', 'Mitjana — ...' o 'Baixa — ...'",
             },
             "focus_cv": {
                 "type": "string",
@@ -160,6 +198,7 @@ def avalua_amb_ia(ofertes, perfil, model=None):
                 oferta.data_recordatori = (resultat.get("data_recordatori") or "")[:10]
                 oferta.focus_cv = resultat.get("focus_cv", "")
                 oferta.condicions = resultat.get("condicions", "") or ""
+                oferta.porta_xina = resultat.get("porta_xina", "") or ""
                 oferta.avaluat_per = model
                 avaluada = True
                 break
@@ -211,8 +250,9 @@ def avalua_amb_heuristica(ofertes, config_heuristica):
             if " " + normalitza(paraula) + " " in text:
                 alertes.append(paraula)
         empresa = neteja_empresa(oferta.empresa)
+        # L'empresa o el sector gairebé no compten: el que pesa és el rol i la ubicació
         if any(objectiu and objectiu in empresa for objectiu in empreses):
-            punts += 15
+            punts += config_heuristica.get("pes_empresa_objectiu", 2)
             encerts.append("empresa objectiu")
         ubicacio = normalitza(oferta.ubicacio)
         for lloc, pes in ubicacions.items():
