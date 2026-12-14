@@ -29,6 +29,8 @@ class Filtre:
         # A les empreses de videojocs també passen rols d'anàlisi o producte que no són de dades
         self.empreses_joc = [neteja_empresa(nom) for nom in config_filtres.get("empreses_joc", [])]
         self.inclou_joc = _patro(config_filtres.get("titol_inclou_joc", []))
+        # Rols no de dades que encaixen amb el perfil (mercat hispanoparlant, finances internacionals...)
+        self.inclou_perfil = _patro(config_filtres.get("titol_inclou_perfil", []))
         self.ubicacions = [normalitza(paraula) for paraula in config_filtres.get("ubicacions_valides", [])]
         # Zones massa àmplies (p. ex. "Spain"): només valen si la feina és en remot
         self.nomes_remot = [normalitza(paraula) for paraula in config_filtres.get("ubicacions_nomes_remot", [])]
@@ -47,6 +49,8 @@ class Filtre:
         if self.exclou is not None and self.exclou.search(text):
             return False
         if self.inclou is None or self.inclou.search(text):
+            return True
+        if self.inclou_perfil is not None and self.inclou_perfil.search(text):
             return True
         if self.inclou_joc is not None and self.es_empresa_joc(empresa):
             return bool(self.inclou_joc.search(text))

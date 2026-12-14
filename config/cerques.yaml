@@ -37,6 +37,47 @@ jobspy:
       - {nom: "Barcelona, Spain", pais: spain, portals: [linkedin, indeed]}
       - {nom: "Spain", pais: spain, remot: true, portals: [linkedin]}
 
+  # Cerques per a rols que no són de dades però encaixen amb el perfil (vegeu el tipus D a
+  # radar/avaluacio.py). Cada bloc té els seus termes i ubicacions.
+  cerques_perfil:
+    hores_antiguitat: 30
+    resultats: 20
+    blocs:
+      # Empreses a la Xina que busquen gent per al mercat d'Espanya i Llatinoamèrica
+      - termes:
+          - spanish
+          - latin america
+          - latam
+          - 西班牙语
+          - 拉美
+        ubicacions:
+          - {nom: "Shanghai, China", pais: china, portals: [linkedin, indeed]}
+          - {nom: "Chengdu, China", pais: china, portals: [linkedin]}
+          - {nom: "Beijing, China", pais: china, portals: [linkedin]}
+          - {nom: "Shenzhen, China", pais: china, portals: [linkedin]}
+          - {nom: "Guangzhou, China", pais: china, portals: [linkedin]}
+      # Finances i fiscalitat amb vincle internacional, a la Xina
+      - termes:
+          - financial analyst
+          - tax analyst
+          - international tax
+          - FP&A
+        ubicacions:
+          - {nom: "Shanghai, China", pais: china, portals: [linkedin]}
+          - {nom: "Chengdu, China", pais: china, portals: [linkedin]}
+      # A Barcelona: feines vinculades a la Xina (empreses xineses, mercat xinès, mandarí),
+      # també administratives, de comptabilitat, fiscalitat o comerç exterior
+      - termes:
+          - mandarin
+          - chinese speaker
+          - china market
+          - administrativo chino
+          - contable chino
+          - comercio exterior china
+          - international tax
+        ubicacions:
+          - {nom: "Barcelona, Spain", pais: spain, portals: [linkedin, indeed]}
+
   # Totes les ofertes noves d'aquestes empreses a LinkedIn (després passen pel filtre de títol).
   # Serveix per a les empreses sense portal propi consultable (ByteDance, Bayer, Sanofi...).
   empreses_linkedin:
@@ -44,6 +85,10 @@ jobspy:
     resultats: 50
     ubicacions:
       - {nom: "China", pais: china}
+      # A Barcelona, només les empreses xineses o amb molt de negoci a la Xina
+      - nom: "Barcelona, Spain"
+        pais: spain
+        empreses: [Chery, BYD, Huawei, Xiaomi, AliExpress, Shein, Hisense, Midea, DJI, Lenovo, Trip.com]
     empreses:
       # Videojocs
       - Riot Games
@@ -77,6 +122,42 @@ jobspy:
       - Amazon
       - Apple
       - Siemens Healthineers
+      # Empreses xineses que s'expandeixen a Espanya i Llatinoamèrica
+      - Shein
+      - Temu
+      - PDD Holdings
+      - AliExpress
+      - Alibaba
+      - Ant Group
+      - DiDi
+      - Kuaishou
+      - BYD
+      - Chery
+      - Geely
+      - Great Wall Motor
+      - Xiaomi
+      - Huawei
+      - OPPO
+      - vivo
+      - Transsion
+      - Anker
+      - DJI
+      - Trip.com
+      - CATL
+      - Hisense
+      - Midea
+      - Lenovo
+      - Envision
+      # Empreses espanyoles i llatinoamericanes amb oficines a la Xina
+      - Inditex
+      - Santander
+      - BBVA
+      - Telefónica
+      - Mango
+      - Puig
+      - Mercado Libre
+      - Falabella
+      - Grifols
 
 # ---------------------------------------------------------------------------
 # Adzuna (API oficial gratuïta). Només s'activa amb els secrets ADZUNA_APP_ID i ADZUNA_APP_KEY.
@@ -88,6 +169,30 @@ adzuna:
     - {pais: es, terme: bioestadístico}
     - {pais: sg, terme: data scientist}
     - {pais: sg, terme: data science intern}
+    - {pais: es, terme: analista de datos, on: Barcelona}
+    - {pais: es, terme: chino mandarín, on: Barcelona}
+    - {pais: es, terme: administrativo chino, on: Barcelona}
+    - {pais: es, terme: comercio exterior china, on: Barcelona}
+
+# ---------------------------------------------------------------------------
+# InfoJobs (API oficial). Només s'activa amb els secrets INFOJOBS_CLIENT_ID i INFOJOBS_CLIENT_SECRET
+# (developer.infojobs.net). "provincia" és el nom en minúscules (barcelona) i
+# "teletreball" pot ser "solo-teletrabajo" per buscar a tot Espanya en remot.
+# ---------------------------------------------------------------------------
+infojobs:
+  antiguitat: _24_HOURS              # _24_HOURS, _7_DAYS o _15_DAYS
+  resultats: 50
+  cerques:
+    - {terme: data scientist, provincia: barcelona}
+    - {terme: analista de datos, provincia: barcelona}
+    - {terme: estadístico, provincia: barcelona}
+    - {terme: bioestadístico}
+    - {terme: chino, provincia: barcelona}
+    - {terme: administrativo chino, provincia: barcelona}
+    - {terme: contable chino, provincia: barcelona}
+    - {terme: comercio exterior china, provincia: barcelona}
+    - {terme: fiscalidad internacional, provincia: barcelona}
+    - {terme: data scientist, teletreball: solo-teletrabajo}
 
 # ---------------------------------------------------------------------------
 # Portals de feina propis de les empreses (els més fiables).
@@ -155,6 +260,58 @@ filtres:
     - 统计
     - 机器学习
     - 人工智能
+  # Títols de rols no de dades que encaixen amb el perfil: passen el filtre sigui quina sigui
+  # l'empresa i la IA decideix (tipus D: mercat hispanoparlant, finances internacionals)
+  titol_inclou_perfil:
+    - spanish
+    - español
+    - espanol
+    - castellano
+    - latam
+    - latin america*
+    - latinoam*
+    - hispan*
+    - iberia*
+    - mexico
+    - financ*
+    - fp&a
+    - tax
+    - transfer pricing
+    - pricing
+    - growth
+    - insight*
+    - mandarin
+    - chinese speaker
+    - chino
+    - china
+    # Administració, comptabilitat, fiscalitat i comerç exterior: la IA només les deixa
+    # passar si l'empresa o la feina tenen un vincle clar amb la Xina
+    - administrativ*
+    - administraci*
+    - back office
+    - accounting
+    - accountant
+    - contable
+    - contabilidad
+    - comptab*
+    - fiscal*
+    - impuestos
+    - comercio exterior
+    - comerç exterior
+    - foreign trade
+    - import*
+    - export*
+    - aduan*
+    - customs
+    - 西班牙
+    - 西语
+    - 拉美
+    - 财务
+    - 税务
+    - 海外
+    - 会计
+    - 行政
+    - 进出口
   titol_exclou:
     - senior
     - sr
@@ -227,6 +384,14 @@ filtres:
     - hangzhou
     - chengdu
     - suzhou
+    - chongqing
+    - kunming
+    - wuhan
+    - nanjing
+    - 重庆
+    - 昆明
+    - 武汉
+    - 南京
     - 上海
     - 北京
     - 深圳
@@ -296,6 +461,18 @@ heuristica:
     games: 1
     game: 1
     english: 3
+    # Rols que encaixen amb el perfil sense ser de dades
+    spanish: 8
+    latam: 8
+    latin america: 8
+    espanol: 6
+    castellano: 6
+    西班牙语: 8
+    mandarin: 6
+    chino: 6
+    china: 3
+    comercio exterior: 4
+    international tax: 4
   paraules_negatives:
     fluent mandarin: 30
     native mandarin: 30
@@ -335,6 +512,11 @@ heuristica:
     shanghai: 20
     chengdu: 17
     beijing: 12
+    kunming: 12
+    chongqing: 12
+    shenzhen: 11
+    guangzhou: 10
+    hangzhou: 10
     china: 10
     barcelona: 9
     remote: 9

@@ -70,5 +70,14 @@
     "url": "https://example.com/oferta/7",
     "data_publicacio": "2026-12-01",
     "descripcio": "Sales role."
+  },
+  {
+    "font": "linkedin",
+    "titol": "LATAM Market Data Analyst (Spanish)",
+    "empresa": "Exemple Cross-border",
+    "ubicacio": "Shenzhen, Guangdong, China",
+    "url": "https://example.com/oferta/latam",
+    "data_publicacio": "2026-12-13",
+    "descripcio": "Analyse sales and user data for our Mexico and Spain markets. Spanish required, English fluent. SQL, Excel, Python a plus."
   }
 ]

@@ -44,12 +44,13 @@ def escriu_resum_github(text):
 
 
 def recull_ofertes(config, filtre, errors):
-    from radar.fonts import adzuna, ats, jobspy_font
+    from radar.fonts import adzuna, ats, infojobs, jobspy_font
 
     ofertes = []
     fonts = [
         ("portals d'empresa", lambda: ats.recull(config.get("portals_empresa", {}), filtre.passa, errors)),
         ("adzuna", lambda: adzuna.recull(config.get("adzuna", {}))),
+        ("infojobs", lambda: infojobs.recull(config.get("infojobs", {}))),
         ("jobspy", lambda: jobspy_font.recull(config.get("jobspy", {}), errors)),
     ]
     for nom, funcio in fonts:
@@ -273,6 +274,19 @@ def ordre_comprova_portals(arguments, config):
         trobades = jobspy_font._cerca(portal, "data scientist", ubicacio, {"resultats": 10, "hores_antiguitat": 168}, errors_portals)
         resultat = "OK" if not errors_portals else "ERROR o bloquejat"
         estat_portals.append((f"{jobspy_font.NOMS_PORTALS.get(portal, portal)} {ubicacio['nom']}", "jobspy", resultat, len(trobades), len(trobades)))
+
+    # InfoJobs i Adzuna només si hi ha claus
+    from radar.fonts import adzuna, infojobs
+    for nom, modul, clau, config_font in [
+        ("InfoJobs", infojobs, "INFOJOBS_CLIENT_ID", {"cerques": [{"terme": "analista de datos", "provincia": "barcelona"}], "antiguitat": "_7_DAYS"}),
+        ("Adzuna", adzuna, "ADZUNA_APP_ID", {"cerques": [{"pais": "es", "terme": "data scientist", "on": "Barcelona"}], "dies_antiguitat": 7}),
+    ]:
+        if not os.environ.get(clau):
+            estat_portals.append((nom, "api", "sense claus (opcional)", 0, 0))
+            continue
+        trobades = modul.recull(config_font)
+        filtrades = len([oferta for oferta in trobades if filtre.passa(oferta.titol, oferta.ubicacio, oferta.remot, oferta.empresa)])
+        estat_portals.append((nom, "api", "OK" if trobades else "0 resultats o error", len(trobades), filtrades))
 
     linies = ["| Font | Plataforma | Estat | Publicades | Passen el filtre |", "|---|---|---|---|---|"]
     for nom, plataforma, resultat, total, filtrades in estat_portals:

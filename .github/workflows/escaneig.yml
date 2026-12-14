@@ -50,7 +50,7 @@ jobs:
     needs: horari
     if: needs.horari.outputs.executa == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 150
     # Escaneig i correu no corren mai alhora: el correu espera que acabi l'escaneig
     concurrency:
       group: radar
@@ -78,6 +78,8 @@ jobs:
           PERFIL_CANDIDAT: ${{ secrets.PERFIL_CANDIDAT }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          INFOJOBS_CLIENT_ID: ${{ secrets.INFOJOBS_CLIENT_ID }}
+          INFOJOBS_CLIENT_SECRET: ${{ secrets.INFOJOBS_CLIENT_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           SMTP_USUARI: ${{ secrets.SMTP_USUARI }}
           SMTP_CONTRASENYA: ${{ secrets.SMTP_CONTRASENYA }}

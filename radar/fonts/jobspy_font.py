@@ -110,19 +110,29 @@ def recull(config, errors=None):
     errors_portals = {}
     pausa = config.get("pausa_segons", 4)
 
-    # 1. Cerques generals: cada terme a cada ubicació i portal
-    generals = config.get("cerques_generals", {})
-    for ubicacio in generals.get("ubicacions", []):
-        for terme in generals.get("termes", []):
-            for portal in ubicacio.get("portals", ["linkedin"]):
-                log.info("%s: '%s' a %s", portal, terme, ubicacio["nom"])
-                ofertes.extend(_cerca(portal, terme, ubicacio, generals, errors_portals))
-                time.sleep(pausa + random.uniform(0, 3))
+    # 1. Cerques: cada terme a cada ubicació i portal. "cerques_generals" són les de dades;
+    #    "cerques_perfil" és una llista de blocs, cadascun amb els seus termes i ubicacions
+    #    (mercat hispanoparlant a la Xina, empreses vinculades a la Xina a Barcelona...)
+    blocs = [config.get("cerques_generals", {})]
+    perfil = config.get("cerques_perfil", {})
+    for bloc in perfil.get("blocs", []):
+        # Cada bloc hereta l'antiguitat i el nombre de resultats del grup si no en porta
+        complet = {"hores_antiguitat": perfil.get("hores_antiguitat", 30), "resultats": perfil.get("resultats", 20)}
+        complet.update(bloc)
+        blocs.append(complet)
+    for bloc in blocs:
+        for ubicacio in bloc.get("ubicacions", []):
+            for terme in bloc.get("termes", []):
+                for portal in ubicacio.get("portals", ["linkedin"]):
+                    log.info("%s: '%s' a %s", portal, terme, ubicacio["nom"])
+                    ofertes.extend(_cerca(portal, terme, ubicacio, bloc, errors_portals))
+                    time.sleep(pausa + random.uniform(0, 3))
 
     # 2. Empreses seguides: totes les ofertes noves de l'empresa a LinkedIn (es filtren després)
     seguides = config.get("empreses_linkedin", {})
     for ubicacio in seguides.get("ubicacions", []):
-        for empresa in seguides.get("empreses", []):
+        # Una ubicació pot portar la seva pròpia llista d'empreses (p. ex. Barcelona)
+        for empresa in ubicacio.get("empreses", seguides.get("empreses", [])):
             log.info("linkedin: empresa %s a %s", empresa, ubicacio["nom"])
             trobades = _cerca("linkedin", empresa, ubicacio, seguides, errors_portals)
             nom_net = neteja_empresa(empresa)

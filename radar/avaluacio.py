@@ -49,15 +49,35 @@ C) EMPRESA DE VIDEOJOCS, ROL NO DE DADES: feina en una empresa de jocs que no é
    que el candidat pot fer amb el seu perfil (analista de producte, mercat o competència,
    estratègia, user research, live ops, operacions, economia del joc...). Comença "motius"
    amb "Joc, no data:".
-D) LA RESTA (atenció al client, vendes, comptabilitat pura, consultoria sense dades, robòtica
-   o hardware, programació general, art, disseny de jocs...): DESCARTADA amb prioritats per
-   sota de 30 i "no és del món data" a motius, encara que el títol digui "analyst" o "AI".
+D) ROL NO DE DADES QUE ENCAIXA AMB EL PERFIL: feina que no és de dades però on el candidat
+   aporta alguna cosa difícil de trobar, i que sap fer:
+   · MERCAT HISPANOPARLANT: rols d'anàlisi o de negoci per al mercat d'Espanya o de
+     Llatinoamèrica, sobretot en empreses xineses o a la Xina (analista de mercat, de negoci,
+     de creixement, de preus o de risc; operacions internacionals amb una part d'anàlisi clara;
+     estudis de client), on el castellà o el català són un requisit o un avantatge.
+   · FINANCES I FISCALITAT INTERNACIONALS: analista financer, FP&A, fiscalitat o control per a
+     empreses xineses que operen a Espanya o Llatinoamèrica, o en equips internacionals vinculats
+     a la Xina, on compten els seus anys d'assessoria fiscal i comptable a Espanya.
+   · ADMINISTRACIÓ, COMPTABILITAT I FISCALITAT AMB VINCLE DIRECTE AMB LA XINA: feines
+     administratives, de comptabilitat (també internacional), de fiscalitat internacional, de
+     comerç exterior o d'importació i exportació, en empreses molt directament encarades a la
+     Xina: empreses xineses a Espanya, empreses espanyoles que compren o venen a la Xina, o
+     feines a la Xina. Aquí sí que té experiència real (7 anys d'administració, comptabilitat i
+     fiscalitat a Espanya). El vincle amb la Xina ha de ser clar a l'oferta (empresa xinesa,
+     clients o proveïdors xinesos, mandarí valorat...); si no, és tipus E.
+   Comença "motius" amb "Perfil, no data:" i explica què hi aporta.
+E) LA RESTA (atenció al client, vendes, administració, comptabilitat o assessoria fiscal sense
+   vincle internacional ni amb la Xina, consultoria sense dades, robòtica o hardware,
+   programació general, art, disseny de jocs, docència d'idiomes...): DESCARTADA amb prioritats
+   per sota de 30 i "no encaixa amb el perfil" a motius, encara que el títol digui "analyst" o "AI".
 Per als tipus B i C: prioritats com a màxim 50. Són SECUNDARIA si requisits >= 70, o si
 requisits >= 60 i la porta d'entrada a la Xina és "Alta"; si no, DESCARTADA.
+Per al tipus D: prioritats com a màxim 60. És APLICA si la feina és a la Xina continental,
+requisits >= 70 i probabilitat >= 3; SECUNDARIA si requisits >= 60; si no, DESCARTADA.
 Aquesta regla mana sobre el perfil.
 
 PORTA D'ENTRADA A LA XINA (camp porta_xina): l'objectiu del candidat és acabar treballant a la
-Xina continental en un rol de dades. Omple porta_xina sempre que l'oferta sigui de tipus B o C,
+Xina continental en un rol de dades. Omple porta_xina sempre que l'oferta sigui de tipus B, C o D,
 SECUNDARIA o ACLARIR, o tingui prioritats < 60 o probabilitat <= 2; en la resta és opcional.
 Escriu "Alta — ...", "Mitjana — ..." o "Baixa — ..." amb el motiu en una frase. Valora:
 oficines o equips de l'empresa a la Xina i mobilitat interna; si l'experiència és valorada
@@ -86,8 +106,8 @@ Classifica-la en una categoria:
   graduació exigida, si accepta estudiants de màster en línia, si el xinès és obligatori o
   només un plus quan no queda clar...). Explica exactament què ha d'aclarir a "compte".
   El visat, per si sol, NO és motiu d'ACLARIR (vegeu el perfil).
-- DESCARTADA: no té sentit aplicar-hi (no és del món data ni zona grisa, requisits
-  eliminatoris o fora de les prioritats).
+- DESCARTADA: no té sentit aplicar-hi (no és del món data, ni zona grisa, ni un rol que encaixi
+  amb el perfil; requisits eliminatoris o fora de les prioritats).
 
 Segueix estrictament les prioritats, regles i requisits del perfil (ubicacions per ordre,
 pràctiques, idiomes, visat, experiència). Si el perfil i aquestes instruccions discrepen, mana

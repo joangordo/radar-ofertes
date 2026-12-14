@@ -27,13 +27,14 @@ Tipus de rol que s'accepten:
 | Rol de dades | Avaluació normal |
 | Zona grisa (quantitatiu amb part de dades) | Secundària si Requisits ≥ 70 (o ≥ 60 amb porta a la Xina alta); Prioritats màx. 50 |
 | Empresa de videojocs, rol no de dades | Igual que la zona grisa |
+| Rol no de dades que encaixa amb el perfil (mercat d'Espanya i Llatinoamèrica, finances i fiscalitat internacionals, administració o comptabilitat en empreses molt vinculades a la Xina) | Prioritats màx. 60; Aplica si és a la Xina, Requisits ≥ 70 i Oferta ≥ 3 %; Secundària si Requisits ≥ 60 |
 | La resta | Descartada |
 
 A les ofertes dubtoses o amb números baixos, el radar diu si són una bona **🇨🇳 porta d'entrada**
 a una feina de dades a la Xina (Alta, Mitjana o Baixa) i les ordena una mica més amunt si ho són.
 
 ```
-06:27  1 · Escaneig     LinkedIn · Indeed · JobsDB HK · JobStreet SG · Adzuna
+06:27  1 · Escaneig     LinkedIn · Indeed · JobsDB HK · JobStreet SG · Adzuna · InfoJobs
                         Workday · SmartRecruiters · Greenhouse · LinkedIn per empresa
                           → duplicats → ja vistes? → filtre → descripcions → Claude
 08:00  2 · Correu       correu amb l'informe del dia
@@ -67,6 +68,7 @@ no s'hi veuen mai:
    | `RADAR_CLAU` | Una contrasenya llarga inventada (20+ caràcters). Desa-la també al teu gestor de contrasenyes: sense ella no es pot llegir l'historial |
    | `ANTHROPIC_API_KEY` | Clau de console.anthropic.com (cal crèdit) |
    | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Opcional, de developer.adzuna.com |
+   | `INFOJOBS_CLIENT_ID`, `INFOJOBS_CLIENT_SECRET` | Opcional, de developer.infojobs.net (registrant una aplicació) |
 
 3. *Actions → 1 · Escaneig d'ofertes → Run workflow*: primer **prova** (arriba un correu
    "[PROVA]"), després **comprova-portals** (taula de fonts que responen) i finalment
