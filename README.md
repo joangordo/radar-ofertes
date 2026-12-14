@@ -50,6 +50,7 @@ no s'hi veuen mai:
 | Perfil del candidat | Secret `PERFIL_CANDIDAT` (en local, `config/perfil.md`, ignorat per git) |
 | Adreça de correu | Secret `CORREU_DESTI` |
 | Historial, ofertes vistes, informes | `estat/estat.bin`, xifrat amb el secret `RADAR_CLAU` |
+| Text sencer de les ofertes avaluades | `estat/descripcions/AAAA-MM-DD.bin`, un fitxer xifrat per dia |
 | Resum de cada execució a GitHub | Només xifres (quantes ofertes per apartat) |
 
 `config/perfil_exemple.md` és un perfil d'exemple anònim amb l'estructura que cal seguir.
@@ -121,6 +122,21 @@ git pull
 set RADAR_CLAU=la-teva-clau          # Windows (cmd); a PowerShell: $env:RADAR_CLAU="..."
 python -m radar desxifra
 ```
+
+## Anàlisi de mancances
+
+Per a cada oferta, la IA també llista els requisits que demana (en categories fixes: experiència,
+sector, cloud, BI, IA generativa, xinès...) i si el perfil els compleix, a més dels anys
+d'experiència mínims i si el xinès és obligatori. Tot queda a l'historial, i el text sencer de
+l'oferta es desa per si cal tornar-la a analitzar. Per veure quines mancances es repeteixen:
+
+```
+python -m radar desxifra
+python -m radar mancances --des 2026-12-15 --min-prioritat 60
+```
+
+Escriu `data/mancances_resum.csv`, `data/mancances_parelles.csv` (mancances que surten juntes)
+i `data/mancances_ofertes.csv`.
 
 ## Limitacions
 

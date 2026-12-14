@@ -6,6 +6,7 @@ Ordres:
     python -m radar envia --espera-fins 08:00
     python -m radar prova [--envia]    # ofertes d'exemple, sense xarxa ni desar res
     python -m radar comprova-portals   # comprova quines fonts responen
+    python -m radar mancances [--des AAAA-MM-DD] [--min-prioritat 60]   # en local, després de desxifra
 Opcions comunes: --sense-ia (només heurística, gratuït)
 """
 
@@ -182,6 +183,7 @@ def ordre_escaneja(arguments, config):
     (CARPETA_INFORMES / f"{dia}.md").write_text(text, encoding="utf-8")
 
     estat.afegeix_historial(avaluades, dia, "avaluada")
+    estat.desa_descripcions(avaluades, dia)
     estat.afegeix_historial(fora_filtre, dia, "fora_filtre")
     estat.desa_vistes(vistes, claus_noves, dia)
     estat.marca_fet("escaneig", dia)
@@ -291,6 +293,12 @@ def ordre_comprova_portals(arguments, config):
     escriu_resum_github("## Comprovació de portals\n\n" + text)
 
 
+def ordre_mancances(arguments, config):
+    from radar import mancances
+
+    mancances.executa(arguments.des, arguments.min_prioritat, arguments.inclou_descartades, arguments.inclou_no_data)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Radar diari d'ofertes de feina")
     subordres = parser.add_subparsers(dest="ordre", required=True)
@@ -306,6 +314,11 @@ def main():
     subordres.add_parser("comprova-portals")
     subordres.add_parser("xifra", help="xifra data/ i informes/ a estat/estat.bin")
     subordres.add_parser("desxifra", help="recupera data/ i informes/ d'estat/estat.bin")
+    mancances = subordres.add_parser("mancances", help="analitza els requisits que falten a les ofertes")
+    mancances.add_argument("--des", default="", help="només ofertes des d'aquesta data (AAAA-MM-DD)")
+    mancances.add_argument("--min-prioritat", type=int, default=60)
+    mancances.add_argument("--inclou-descartades", action="store_true")
+    mancances.add_argument("--inclou-no-data", action="store_true", help="inclou rols que no són de dades")
     arguments = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
@@ -317,6 +330,7 @@ def main():
         "comprova-portals": ordre_comprova_portals,
         "xifra": lambda arguments, config: xifratge.xifra(),
         "desxifra": lambda arguments, config: xifratge.desxifra(),
+        "mancances": ordre_mancances,
     }
     ordres[arguments.ordre](arguments, config)
 

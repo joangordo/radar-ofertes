@@ -14,6 +14,40 @@ log = logging.getLogger(__name__)
 MODEL_PER_DEFECTE = "claude-haiku-5-5"
 MAX_CARACTERS_DESCRIPCIO = 9000
 
+# Categories fixes dels requisits de l'oferta: permeten comptar quines mancances es repeteixen
+CATEGORIES_REQUISIT = {
+    "EXPERIENCIA": "Anys d'experiència professional",
+    "SECTOR": "Experiència en un sector concret (finances, retail, jocs, farmacèutica...)",
+    "TITOL": "Nivell d'estudis (grau, màster acabat, doctorat)",
+    "COHORT": "Finestra de graduació, estar matriculat o programa de campus",
+    "XINES": "Xinès / mandarí",
+    "ALTRES_IDIOMES": "Altres idiomes (anglès, cantonès, coreà...)",
+    "PYTHON": "Python",
+    "R": "R",
+    "SQL": "SQL",
+    "ALTRES_LLENGUATGES": "Altres llenguatges (C/C++, Java, Scala, SAS, MATLAB...)",
+    "ESTADISTICA": "Estadística i modelització",
+    "EXPERIMENTACIO": "A/B testing i inferència causal",
+    "SERIES_TEMPORALS": "Sèries temporals i predicció",
+    "ML": "Machine learning clàssic",
+    "DEEP_LEARNING": "Deep learning (PyTorch, TensorFlow), visió per computador",
+    "NLP": "NLP",
+    "GENAI_LLM": "IA generativa, LLM, RAG, agents",
+    "BI": "BI i visualització (Power BI, Tableau, Looker, Qlik)",
+    "EXCEL": "Excel avançat",
+    "CLOUD": "Cloud (AWS, GCP, Azure, BigQuery, Snowflake)",
+    "BIG_DATA": "Big data (Spark, Hadoop, Databricks, Hive)",
+    "ENGINYERIA_DADES": "Enginyeria de dades (ETL, dbt, Airflow, pipelines)",
+    "MLOPS": "Desplegament i MLOps (Docker, Kubernetes, APIs, CI/CD)",
+    "SOFTWARE": "Enginyeria de software (OOP, Git, tests)",
+    "COMUNICACIO": "Comunicació amb negoci i stakeholders",
+    "GESTIO": "Gestió d'equips o de projectes",
+    "RECERCA": "Publicacions o experiència de recerca",
+    "DISPONIBILITAT": "Data d'incorporació, durada o dedicació",
+    "PERMIS_TREBALL": "Permís de treball o nacionalitat",
+    "ALTRES": "Altres",
+}
+
 INSTRUCCIONS = """Ets l'assessor de carrera del candidat descrit més avall. Cada dia reps ofertes
 de feina noves i has de decidir què n'ha de fer. Avui és {avui}.
 
@@ -118,6 +152,20 @@ especialment bones: patrocini de visat, reubicació, allotjament o ajuda per a l
 bon sou (si en dona xifres), teletreball, contracte posterior a les pràctiques, formació...
 Si no n'hi ha cap de destacable, deixa-ho buit.
 
+REQUISITS DE L'OFERTA (camp requisits_oferta): llista cada requisit que l'oferta demana
+explícitament, obligatori o preferit, fins a 12, un per element, amb:
+- categoria: una de les categories fixes (tria la més concreta; ALTRES només si cap encaixa).
+- detall: el requisit tal com el demana l'oferta, curt (p. ex. "3+ anys en data science",
+  "Tableau o Power BI", "mandarí fluid", "graduats 2027").
+- obligatori: true si és un requisit; false si és un "nice to have", "preferred" o "plus".
+- compleix: "si", "parcial", "no" o "no_clar", comparant-ho amb el perfil del candidat.
+  Fes servir "no_clar" quan el perfil no permet saber-ho.
+No hi posis el que l'oferta no demana, ni els riscos que dedueixes tu (aquests van a "compte").
+Si l'oferta no té descripció, deixa la llista buida.
+anys_experiencia: els anys mínims d'experiència professional que demana (0 si diu que no en cal;
+-1 si no ho diu). xines: "obligatori" si demana xinès fluid o natiu com a requisit, "plus" si
+només el valora, "no_esmentat" si no en parla.
+
 Escriu motius, compte, condicions i porta_xina en català, breus i concrets (màxim 2 frases cada camp).
 
 === PERFIL DEL CANDIDAT ===
@@ -153,8 +201,33 @@ EINA = {
                 "type": "string",
                 "description": "Quin CV fer servir o què destacar (p. ex. 'Bioestadística', 'ML/IA', 'Analista de dades', 'Quant')",
             },
+            "requisits_oferta": {
+                "type": "array",
+                "maxItems": 12,
+                "description": "Requisits explícits de l'oferta, un per element; buit si no té descripció",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "categoria": {"type": "string", "enum": list(CATEGORIES_REQUISIT)},
+                        "detall": {"type": "string"},
+                        "obligatori": {"type": "boolean"},
+                        "compleix": {"type": "string", "enum": ["si", "parcial", "no", "no_clar"]},
+                    },
+                    "required": ["categoria", "detall", "obligatori", "compleix"],
+                },
+            },
+            "anys_experiencia": {
+                "type": "integer",
+                "minimum": -1,
+                "maximum": 20,
+                "description": "Anys mínims d'experiència que demana (0 si no en cal, -1 si no ho diu)",
+            },
+            "xines": {"type": "string", "enum": ["obligatori", "plus", "no_esmentat"]},
         },
-        "required": ["categoria", "prioritats", "requisits", "probabilitat", "tipus", "motius", "compte", "focus_cv"],
+        "required": [
+            "categoria", "prioritats", "requisits", "probabilitat", "tipus", "motius", "compte", "focus_cv",
+            "requisits_oferta", "anys_experiencia", "xines",
+        ],
     },
 }
 
@@ -169,6 +242,29 @@ def _text_oferta(oferta):
         f"Font: {oferta.font}\n\n"
         f"Descripció:\n{descripcio}"
     )
+
+
+def neteja_requisits(llista):
+    # La IA pot tornar algun element incomplet: es normalitza perquè l'anàlisi no falli
+    resultat = []
+    if not isinstance(llista, list):
+        return resultat
+    for element in llista:
+        if not isinstance(element, dict):
+            continue
+        categoria = element.get("categoria")
+        if categoria not in CATEGORIES_REQUISIT:
+            categoria = "ALTRES"
+        compleix = element.get("compleix")
+        if compleix not in ("si", "parcial", "no", "no_clar"):
+            compleix = "no_clar"
+        resultat.append({
+            "categoria": categoria,
+            "detall": str(element.get("detall", ""))[:150],
+            "obligatori": bool(element.get("obligatori", True)),
+            "compleix": compleix,
+        })
+    return resultat
 
 
 def avalua_amb_ia(ofertes, perfil, model=None):
@@ -195,7 +291,7 @@ def avalua_amb_ia(ofertes, perfil, model=None):
             try:
                 resposta = client.messages.create(
                     model=model,
-                    max_tokens=800,
+                    max_tokens=1600,
                     system=sistema,
                     tools=[EINA],
                     tool_choice={"type": "tool", "name": EINA["name"]},
@@ -219,6 +315,13 @@ def avalua_amb_ia(ofertes, perfil, model=None):
                 oferta.focus_cv = resultat.get("focus_cv", "")
                 oferta.condicions = resultat.get("condicions", "") or ""
                 oferta.porta_xina = resultat.get("porta_xina", "") or ""
+                oferta.requisits_oferta = neteja_requisits(resultat.get("requisits_oferta"))
+                anys = resultat.get("anys_experiencia")
+                if isinstance(anys, int):
+                    oferta.anys_experiencia = anys
+                else:
+                    oferta.anys_experiencia = -1
+                oferta.xines = resultat.get("xines", "") or ""
                 oferta.avaluat_per = model
                 avaluada = True
                 break

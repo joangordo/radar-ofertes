@@ -61,6 +61,10 @@ class Oferta:
     focus_cv: str = ""
     condicions: str = ""
     porta_xina: str = ""         # si és bona porta d'entrada a una feina de dades a la Xina
+    # Requisits que demana l'oferta, un per element: {categoria, detall, obligatori, compleix}
+    requisits_oferta: list = field(default_factory=list)
+    anys_experiencia: int = -1   # anys mínims d'experiència que demana l'oferta (-1: no ho diu)
+    xines: str = ""              # obligatori / plus / no_esmentat
     tipus: str = ""
     avaluat_per: str = ""
     fonts_extra: list = field(default_factory=list)
@@ -91,6 +95,15 @@ class Oferta:
         elif nivell == "mitjana":
             valor = valor * 1.1
         return valor
+
+    @property
+    def mancances(self):
+        # Requisits de l'oferta que el candidat no compleix del tot
+        resultat = []
+        for requisit in self.requisits_oferta or []:
+            if requisit.get("compleix") in ("no", "parcial"):
+                resultat.append(requisit)
+        return resultat
 
     def a_dict(self):
         dades = {}
