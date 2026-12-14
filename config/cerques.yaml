@@ -175,26 +175,6 @@ adzuna:
     - {pais: es, terme: comercio exterior china, on: Barcelona}
 
 # ---------------------------------------------------------------------------
-# InfoJobs (API oficial). Només s'activa amb els secrets INFOJOBS_CLIENT_ID i INFOJOBS_CLIENT_SECRET
-# (developer.infojobs.net). "provincia" és el nom en minúscules (barcelona) i
-# "teletreball" pot ser "solo-teletrabajo" per buscar a tot Espanya en remot.
-# ---------------------------------------------------------------------------
-infojobs:
-  antiguitat: _24_HOURS              # _24_HOURS, _7_DAYS o _15_DAYS
-  resultats: 50
-  cerques:
-    - {terme: data scientist, provincia: barcelona}
-    - {terme: analista de datos, provincia: barcelona}
-    - {terme: estadístico, provincia: barcelona}
-    - {terme: bioestadístico}
-    - {terme: chino, provincia: barcelona}
-    - {terme: administrativo chino, provincia: barcelona}
-    - {terme: contable chino, provincia: barcelona}
-    - {terme: comercio exterior china, provincia: barcelona}
-    - {terme: fiscalidad internacional, provincia: barcelona}
-    - {terme: data scientist, teletreball: solo-teletrabajo}
-
-# ---------------------------------------------------------------------------
 # Portals de feina propis de les empreses (els més fiables).
 # Per trobar l'identificador, mira l'adreça d'una oferta de l'empresa:
 #   boards.greenhouse.io/<id>                 -> greenhouse
