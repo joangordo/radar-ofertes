@@ -244,6 +244,42 @@ def _text_oferta(oferta):
     )
 
 
+# Correcció de categories per paraules clau: la IA s'equivoca en ~13% dels requisits (dec. 2026).
+# Cada regla: (categoria correcta, patró sobre el detall, categories que pot corregir).
+# Només corregeix des de categories genèriques o properes, mai des d'una categoria concreta encertada.
+GENERIQUES = {"ALTRES", "ML", "ESTADISTICA", "SOFTWARE", "COMUNICACIO"}
+REGLES_CATEGORIA = [
+    ("BI", r"power ?bi|tableau|looker|qlik|superset|metabase", GENERIQUES | {"EXCEL"}),
+    ("CLOUD", r"\baws\b|\bgcp\b|azure|bigquery|snowflake|redshift|google cloud", GENERIQUES | {"BIG_DATA", "ENGINYERIA_DADES"}),
+    ("BIG_DATA", r"spark|hadoop|databricks|\bhive\b|flink|kafka", GENERIQUES | {"ENGINYERIA_DADES"}),
+    ("ENGINYERIA_DADES", r"airflow|\bdbt\b|\betl\b|\belt\b|pipeline|data warehouse|data lake", GENERIQUES),
+    ("MLOPS", r"docker|kubernetes|ci ?/ ?cd|mlops|\bapi\b|deploy", GENERIQUES),
+    ("GENAI_LLM", r"\bllm|\brag\b|generative|genai|gpt|agents?\b|prompt", GENERIQUES | {"NLP", "DEEP_LEARNING"}),
+    ("DEEP_LEARNING", r"pytorch|tensorflow|keras|deep learning|computer vision|\bcnn\b", GENERIQUES),
+    ("EXPERIMENTACIO", r"a ?/ ?b|ab test|experiment|causal", GENERIQUES),
+    ("SERIES_TEMPORALS", r"time series|forecast|sèries temporals|series temporales|预测", GENERIQUES),
+    ("SQL", r"\bsql\b|mysql|postgres", GENERIQUES),
+    ("PYTHON", r"\bpython\b|pandas|numpy|scikit", GENERIQUES),
+    ("R", r"\br\b(?! ?&)|rstudio|tidyverse|shiny", GENERIQUES),
+    ("EXCEL", r"\bexcel\b|vba|pivot", GENERIQUES),
+    ("XINES", r"mandarin|chinese|中文|普通话|汉语|\bhsk\b|xinès|chino", {"ALTRES", "ALTRES_IDIOMES"}),
+    ("EXPERIENCIA", r"\d+\s*\+?\s*(years?|anys|años|yrs)|\d+\s*年", {"ALTRES"}),
+]
+
+
+def corregeix_categoria(detall, categoria):
+    # Torna la categoria corregida segons les paraules clau del detall, o la mateixa si no cal
+    import re
+
+    text = str(detall or "").lower()
+    for nova, patro, corregibles in REGLES_CATEGORIA:
+        if nova == categoria:
+            return categoria
+        if categoria in corregibles and re.search(patro, text):
+            return nova
+    return categoria
+
+
 def neteja_requisits(llista):
     # La IA pot tornar algun element incomplet: es normalitza perquè l'anàlisi no falli
     resultat = []
@@ -255,6 +291,7 @@ def neteja_requisits(llista):
         categoria = element.get("categoria")
         if categoria not in CATEGORIES_REQUISIT:
             categoria = "ALTRES"
+        categoria = corregeix_categoria(element.get("detall", ""), categoria)
         compleix = element.get("compleix")
         if compleix not in ("si", "parcial", "no", "no_clar"):
             compleix = "no_clar"

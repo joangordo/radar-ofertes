@@ -106,6 +106,21 @@ s'han fet, no fan res.
 - **Massa soroll:** paraules a `titol_exclou` o menys termes genèrics a `titol_inclou`.
 - **Se'n perd d'interessants:** més termes a `cerques_generals` o més ubicacions.
 - **Més criteri:** `ia.model: claude-sonnet-5-5` (més car).
+- **Permís de treball (🛂):** per a cada oferta a la Xina continental, `radar/permis.py` calcula
+  els punts del barem nacional (60 = categoria B) i diu si és *Viable*, *Ajustat* o *Difícil*.
+  Compta +10 a les ciutats de l'oest (Chengdu, Chongqing, Kunming, Xi'an), la via STEM de Xangai
+  i l'experiència fiscal en feines fiscals o comptables. Els valors del candidat (HSK, títol,
+  anys) són a la secció `permis` de `config/cerques.yaml`: actualitza'ls quan canviïn.
+- **Llista de vigilància (👀):** les ofertes no descartades de les empreses de `vigilancia`
+  surten al principi del correu.
+- **Ofertes antigues:** `filtres.dies_maxims_antiguitat` (30 per defecte) deixa fora les ofertes
+  publicades fa més dies.
+- **Ordre dins de cada apartat:** a més dels tres indicadors, puja un 15% si és una porta
+  d'entrada (pràctiques, programa de graduats o 0-1 anys d'experiència), un 10% si el permís és
+  viable i baixa un 20% si és difícil.
+- **Categories dels requisits:** `corregeix_categoria` (a `radar/avaluacio.py`) corregeix per
+  paraules clau les categories que la IA classifica malament (Tableau → BI, BigQuery → CLOUD...).
+  També s'aplica a l'historial quan passes `mancances`.
 
 ## Executar-lo en local
 

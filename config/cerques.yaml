@@ -26,9 +26,13 @@ jobspy:
       - biostatistician
       - data science intern
       - data analyst
+      - business analyst
     ubicacions:
       - {nom: "Shanghai, China", pais: china, portals: [linkedin, indeed]}
       - {nom: "Chengdu, China", pais: china, portals: [linkedin]}
+      - {nom: "Chongqing, China", pais: china, portals: [linkedin]}
+      - {nom: "Shenzhen, China", pais: china, portals: [linkedin]}
+      - {nom: "Guangzhou, China", pais: china, portals: [linkedin]}
       - {nom: "Beijing, China", pais: china, portals: [linkedin, indeed]}
       - {nom: "China", pais: china, portals: [linkedin]}
       - {nom: "Hong Kong", pais: hong kong, portals: [linkedin, seek]}
@@ -53,6 +57,7 @@ jobspy:
         ubicacions:
           - {nom: "Shanghai, China", pais: china, portals: [linkedin, indeed]}
           - {nom: "Chengdu, China", pais: china, portals: [linkedin]}
+          - {nom: "Chongqing, China", pais: china, portals: [linkedin]}
           - {nom: "Beijing, China", pais: china, portals: [linkedin]}
           - {nom: "Shenzhen, China", pais: china, portals: [linkedin]}
           - {nom: "Guangzhou, China", pais: china, portals: [linkedin]}
@@ -88,7 +93,7 @@ jobspy:
       # A Barcelona, només les empreses xineses o amb molt de negoci a la Xina
       - nom: "Barcelona, Spain"
         pais: spain
-        empreses: [Chery, BYD, Huawei, Xiaomi, AliExpress, Shein, Hisense, Midea, DJI, Lenovo, Trip.com]
+        empreses: [Chery, OMODA & JAECOO, BYD, Huawei, Xiaomi, AliExpress, Shein, Hisense, Midea, DJI, Lenovo, Trip.com]
     empreses:
       # Videojocs
       - Riot Games
@@ -122,6 +127,9 @@ jobspy:
       - Amazon
       - Apple
       - Siemens Healthineers
+      - Meltwater
+      - CGL Consulting
+      - HARMAN
       # Empreses xineses que s'expandeixen a Espanya i Llatinoamèrica
       - Shein
       - Temu
@@ -355,6 +363,8 @@ filtres:
     - 高级
     - 经理
     - 总监
+  # Les ofertes publicades fa més d'aquests dies no s'avaluen (sovint ja estan cobertes); 0 = sense límit
+  dies_maxims_antiguitat: 30
   ubicacions_valides:
     - china
     - shanghai
@@ -487,15 +497,16 @@ heuristica:
     - NetEase
     - miHoYo
     - NVIDIA
-  # Ordre del perfil: Shanghai 1 · Chengdu 2 · Pequín 4 · resta Xina 5 · Barcelona/remot 5,5 · HK i Taiwan 6 · Singapur 6,5
+  # Ordre del pla de feina (des. 2026): Chengdu i Xangai al capdamunt (permís més fàcil a l'oest),
+  # després Chongqing i Kunming, Shenzhen i Canton, Pequín, resta de la Xina, Barcelona/remot, HK, Taiwan, Singapur
   ubicacions_preferides:
     shanghai: 20
-    chengdu: 17
+    chengdu: 20
+    chongqing: 16
+    kunming: 15
     beijing: 12
-    kunming: 12
-    chongqing: 12
-    shenzhen: 11
-    guangzhou: 10
+    shenzhen: 13
+    guangzhou: 12
     hangzhou: 10
     china: 10
     barcelona: 9
@@ -504,3 +515,51 @@ heuristica:
     taiwan: 8
     taipei: 8
     singapore: 7
+
+# ---------------------------------------------------------------------------
+# Permís de treball a la Xina continental (radar/permis.py). Calcula els punts del barem
+# nacional per a cada oferta: 60 o més = categoria B. Actualitza-ho quan canviï alguna cosa
+# (HSK, màster acabat...).
+# ---------------------------------------------------------------------------
+permis:
+  punts_fixos:
+    titol: 10              # grau (15 amb el màster acabat)
+    edat: 15               # 26-45 anys
+    temps_treballat: 15    # més de 9 mesos l'any
+    xines: 2               # HSK 2 (HSK 3 = 3, HSK 4 = 4, HSK 5+ = 5)
+    universitat: 5         # UB entre les 500 primeres del món (QS 165)
+  punts_sou_per_defecte: 8   # si l'oferta no diu el sou: 70.000-150.000 CNY l'any
+  anys_experiencia_fiscal: 7 # compten com a experiència relacionada en feines fiscals o comptables
+  grau_stem_top500: true     # via STEM de Xangai per a feines de dades
+  ciutats_oest: [chengdu, chongqing, kunming, xian, xi an, 成都, 重庆, 昆明, 西安]
+
+# ---------------------------------------------------------------------------
+# Llista de vigilància: les seves ofertes no descartades surten al principi del correu.
+# ---------------------------------------------------------------------------
+vigilancia:
+  - Amazon
+  - Roche
+  - Bayer
+  - Novartis
+  - AstraZeneca
+  - IQVIA
+  - Tencent
+  - Level Infinite
+  - ByteDance
+  - TikTok
+  - NetEase
+  - HoYoverse
+  - miHoYo
+  - Riot Games
+  - Ubisoft
+  - BYD
+  - Chery
+  - OMODA
+  - Alibaba
+  - AliExpress
+  - Huawei
+  - DJI
+  - Shein
+  - Meltwater
+  - CGL Consulting
+  - Deloitte

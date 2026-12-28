@@ -79,5 +79,32 @@
     "url": "https://example.com/oferta/latam",
     "data_publicacio": "2026-12-13",
     "descripcio": "Analyse sales and user data for our Mexico and Spain markets. Spanish required, English fluent. SQL, Excel, Python a plus."
+  },
+  {
+    "font": "linkedin",
+    "titol": "Data Analyst",
+    "empresa": "Exemple Games Chengdu",
+    "ubicacio": "Chengdu, Sichuan, China",
+    "url": "https://example.com/oferta/chengdu",
+    "data_publicacio": "2026-12-27",
+    "descripcio": "Junior data analyst for game operations. SQL, Python or R, Tableau. Salary 12-15k per month. 0-1 years of experience."
+  },
+  {
+    "font": "linkedin",
+    "titol": "Tax Analyst (Spain & LATAM)",
+    "empresa": "Exemple Motors",
+    "ubicacio": "Chongqing, China",
+    "url": "https://example.com/oferta/chongqing",
+    "data_publicacio": "2026-12-27",
+    "descripcio": "Tax compliance for our Spanish and Latin American subsidiaries. Spanish native, English fluent. 3 years of tax experience."
+  },
+  {
+    "font": "linkedin",
+    "titol": "Business Analyst Intern",
+    "empresa": "Amazon",
+    "ubicacio": "Shanghai, China",
+    "url": "https://example.com/oferta/amazon",
+    "data_publicacio": "2026-12-26",
+    "descripcio": "4-6 month internship. SQL, Excel, Python. Currently enrolled students."
   }
 ]

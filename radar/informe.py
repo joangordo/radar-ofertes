@@ -30,6 +30,18 @@ def agrupa(ofertes):
     return grups, aplicades
 
 
+def ofertes_vigilades(grups):
+    # Ofertes de les empreses de la llista de vigilància que no s'han descartat
+    resultat = []
+    for clau, _, _, _ in APARTATS:
+        if clau == "DESCARTADA":
+            continue
+        for oferta in grups[clau]:
+            if getattr(oferta, "vigilada", False):
+                resultat.append(oferta)
+    return resultat
+
+
 def _resum(grups):
     peces = []
     for clau, icona, _, _ in APARTATS:
@@ -57,6 +69,17 @@ def markdown(ofertes, dia, estadistiques, recordatoris=None):
         linies.append("")
         for fila in recordatoris:
             linies.append(f"- [{fila['titol']}]({fila['url']}) · {fila['empresa']} · {fila['ubicacio']} — {fila.get('quan_aplicar', '')}")
+        linies.append("")
+
+    vigilades = ofertes_vigilades(grups)
+    if vigilades:
+        linies.append(f"## 👀 Empreses vigilades ({len(vigilades)})")
+        linies.append("")
+        for oferta in vigilades:
+            linies.append(
+                f"- [{oferta.titol}]({oferta.url}) · {oferta.empresa} · {oferta.ubicacio} · "
+                f"P {oferta.compatibilitat} · R {oferta.requisits} · {oferta.categoria}"
+            )
         linies.append("")
 
     for clau, icona, titol_apartat, _ in APARTATS:
@@ -87,6 +110,8 @@ def markdown(ofertes, dia, estadistiques, recordatoris=None):
                 linies.append(f"- **⭐ Condicions:** {oferta.condicions}")
             if oferta.porta_xina:
                 linies.append(f"- **🇨🇳 Porta a la Xina:** {oferta.porta_xina}")
+            if oferta.permis:
+                linies.append(f"- **🛂 Permís:** {oferta.permis}")
             if oferta.focus_cv:
                 linies.append(f"- **CV:** {oferta.focus_cv}")
             linies.append("")
@@ -130,6 +155,14 @@ def _color_percentatge(valor, verd=70, groc=40):
     return "#cf222e"
 
 
+def _color_permis(text):
+    if text.startswith("Viable"):
+        return "#1a7f37"
+    if text.startswith("Ajustat"):
+        return "#9a6700"
+    return "#cf222e"
+
+
 def _targeta(oferta, clau, color):
     etiqueta_compte = "Què cal aclarir" if clau == "ACLARIR" else "Compte"
     linies = [
@@ -160,6 +193,8 @@ def _targeta(oferta, clau, color):
         linies.append(f"<div style='font-size:13px;color:#1a7f37'><b>⭐ Condicions:</b> {_e(oferta.condicions)}</div>")
     if oferta.porta_xina:
         linies.append(f"<div style='font-size:13px;color:#bc4c00'><b>🇨🇳 Porta a la Xina:</b> {_e(oferta.porta_xina)}</div>")
+    if oferta.permis:
+        linies.append(f"<div style='font-size:13px;color:{_color_permis(oferta.permis)}'><b>🛂 Permís:</b> {_e(oferta.permis)}</div>")
     if oferta.focus_cv:
         linies.append(f"<div style='font-size:13px'><b>CV:</b> {_e(oferta.focus_cv)}</div>")
     linies.append(f"<div style='font-size:12px;margin-top:4px'><a href='{_e(oferta.url)}' style='color:#0969da'>{_e(oferta.url)}</a></div>")
@@ -188,6 +223,8 @@ def _linia_compacta(oferta, clau):
         peces.append(f"<br><span style='color:#1a7f37'>⭐ {_e(oferta.condicions)}</span>")
     if oferta.porta_xina:
         peces.append(f"<br><span style='color:#bc4c00'>🇨🇳 {_e(oferta.porta_xina)}</span>")
+    if oferta.permis:
+        peces.append(f"<br><span style='color:{_color_permis(oferta.permis)}'>🛂 {_e(oferta.permis)}</span>")
     peces.append("</div>")
     return "".join(peces)
 
@@ -226,6 +263,16 @@ def html_correu(ofertes, dia, estadistiques, recordatoris=None, url_informe=""):
             peces.append(
                 f"<div style='font-size:13px;margin-bottom:6px'>• <a href='{_e(fila['url'])}'>{_e(fila['titol'])}</a> · "
                 f"{_e(fila['empresa'])} · {_e(fila['ubicacio'])} — {_e(fila.get('quan_aplicar', ''))}</div>"
+            )
+
+    vigilades = ofertes_vigilades(grups)
+    if vigilades:
+        peces.append(f"<h3 style='color:#8250df;margin-top:22px'>👀 Empreses vigilades ({len(vigilades)})</h3>")
+        for oferta in vigilades:
+            peces.append(
+                f"<div style='font-size:13px;margin-bottom:4px'>• <a href='{_e(oferta.url)}' style='color:#0969da'>{_e(oferta.titol)}</a>"
+                f" · {_e(oferta.empresa)} · {_e(oferta.ubicacio)} · P {oferta.compatibilitat} · R {oferta.requisits}"
+                f" · <i>{_e(oferta.categoria.lower())}</i></div>"
             )
 
     for clau, icona, titol_apartat, color in APARTATS:

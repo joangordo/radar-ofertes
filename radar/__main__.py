@@ -18,9 +18,9 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from radar import avaluacio, estat, filtres, informe, notificacions, xifratge
+from radar import avaluacio, estat, filtres, informe, notificacions, permis, xifratge
 from radar.config import ARREL, CARPETA_INFORMES, carrega_cerques, carrega_perfil
-from radar.model import Oferta
+from radar.model import Oferta, neteja_empresa
 
 log = logging.getLogger("radar")
 ZONA = ZoneInfo("Europe/Madrid")
@@ -68,7 +68,26 @@ def ofertes_de_prova():
     return [Oferta(**element) for element in dades]
 
 
-def processa(brutes, config, filtre, vistes, sense_ia, errors, pendents=None):
+def es_caducada(oferta, dies_maxims, avui):
+    # Les ofertes publicades fa més de "dies_maxims" dies sovint ja estan cobertes
+    if not dies_maxims or not oferta.data_publicacio:
+        return False
+    try:
+        publicada = datetime.fromisoformat(str(oferta.data_publicacio)[:10]).date()
+    except ValueError:
+        return False
+    return (avui - publicada).days > dies_maxims
+
+
+def marca_vigilades(ofertes, empreses_vigilades):
+    noms = [neteja_empresa(nom) for nom in empreses_vigilades or []]
+    for oferta in ofertes:
+        empresa = neteja_empresa(oferta.empresa)
+        oferta.vigilada = bool(empresa) and any(nom and nom in empresa for nom in noms)
+    return ofertes
+
+
+def processa(brutes, config, filtre, vistes, sense_ia, errors, pendents=None, comprova_antiguitat=True):
     """Duplicats → noves → filtre → descripcions → avaluació.
 
     Retorna (avaluades, fora_filtre, claus_noves, estadistiques, pendents_nous). Les ofertes que
@@ -116,6 +135,16 @@ def processa(brutes, config, filtre, vistes, sense_ia, errors, pendents=None):
             fora_filtre.append(oferta)
     candidates = valides
 
+    # Fora les ofertes massa antigues (també les pendents d'altres dies)
+    dies_maxims = config.get("filtres", {}).get("dies_maxims_antiguitat", 0) if comprova_antiguitat else 0
+    avui = ara().date()
+    caducades = [oferta for oferta in candidates if es_caducada(oferta, dies_maxims, avui)]
+    if caducades:
+        log.info("%d ofertes descartades per antigues (més de %s dies)", len(caducades), dies_maxims)
+        fora_filtre.extend(caducades)
+        candidates = [oferta for oferta in candidates if not es_caducada(oferta, dies_maxims, avui)]
+    pendents = [oferta for oferta in pendents or [] if not es_caducada(oferta, dies_maxims, avui)]
+
     # Les pendents d'altres dies (ja vistes) passen per davant a la cua de la IA
     nombre_pendents = 0
     claus_candidates = set(oferta.clau for oferta in candidates)
@@ -149,6 +178,10 @@ def processa(brutes, config, filtre, vistes, sense_ia, errors, pendents=None):
             errors.append(f"{len(pendents_nous)} ofertes avaluades sense IA: es tornaran a avaluar amb IA demà")
     else:
         errors.append("Avaluació sense IA (falta ANTHROPIC_API_KEY o s'ha demanat --sense-ia)")
+
+    # Després de l'avaluació (cal saber el tipus de rol i si demana xinès)
+    permis.avalua_totes(candidates, config.get("permis", {}))
+    marca_vigilades(candidates, config.get("vigilancia", []))
 
     estadistiques = {
         "brut": len(brutes),
@@ -246,7 +279,10 @@ def ordre_envia(arguments, config):
 def ordre_prova(arguments, config):
     dia = ara().date().isoformat()
     filtre = filtres.Filtre(config.get("filtres", {}))
-    avaluades, _, _, estadistiques, _ = processa(ofertes_de_prova(), config, filtre, {}, arguments.sense_ia, [])
+    # Sense límit d'antiguitat: les ofertes d'exemple tenen dates fixes
+    avaluades, _, _, estadistiques, _ = processa(
+        ofertes_de_prova(), config, filtre, {}, arguments.sense_ia, [], comprova_antiguitat=False
+    )
     cos_markdown = informe.markdown(avaluades, dia, estadistiques)
     print(cos_markdown)
     cos = informe.html_correu(avaluades, dia, estadistiques)

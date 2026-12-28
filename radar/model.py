@@ -65,6 +65,9 @@ class Oferta:
     requisits_oferta: list = field(default_factory=list)
     anys_experiencia: int = -1   # anys mínims d'experiència que demana l'oferta (-1: no ho diu)
     xines: str = ""              # obligatori / plus / no_esmentat
+    permis: str = ""             # viabilitat del permís de treball a la Xina continental (radar/permis.py)
+    punts_permis: int = 0        # punts estimats del barem (60 = categoria B)
+    vigilada: bool = False       # empresa de la llista de vigilància
     tipus: str = ""
     avaluat_per: str = ""
     fonts_extra: list = field(default_factory=list)
@@ -94,6 +97,15 @@ class Oferta:
             valor = valor * 1.3
         elif nivell == "mitjana":
             valor = valor * 1.1
+        # A la Xina continental, compta si l'empresa et podria tramitar el permís
+        nivell_permis = normalitza(self.permis).split(" ")[0] if self.permis else ""
+        if nivell_permis == "viable":
+            valor = valor * 1.1
+        elif nivell_permis == "dificil":
+            valor = valor * 0.8
+        # Portes d'entrada: pràctiques, programes de graduats i feines que no demanen anys
+        if self.tipus in ("practiques", "graduate") or self.anys_experiencia in (0, 1):
+            valor = valor * 1.15
         return valor
 
     @property

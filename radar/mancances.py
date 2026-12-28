@@ -14,7 +14,7 @@ import csv
 import itertools
 import json
 
-from radar.avaluacio import CATEGORIES_REQUISIT
+from radar.avaluacio import CATEGORIES_REQUISIT, corregeix_categoria
 from radar.estat import CARPETA_DADES, RUTA_HISTORIAL, migra_historial
 
 PREFIXOS_NO_DATA = ("Joc, no data", "Perfil, no data")
@@ -38,6 +38,9 @@ def carrega_ofertes(des, min_prioritat, inclou_descartades, inclou_no_data):
             if int(fila["compatibilitat"] or 0) < min_prioritat:
                 continue
             fila["requisits_oferta"] = json.loads(fila["requisits_oferta"])
+            # Les ofertes avaluades abans de la correcció automàtica també es corregeixen aquí
+            for requisit in fila["requisits_oferta"]:
+                requisit["categoria"] = corregeix_categoria(requisit.get("detall", ""), requisit.get("categoria", "ALTRES"))
             # Si una oferta s'ha avaluat més d'un cop, es queda la darrera avaluació
             per_clau[fila["clau"]] = fila
     return list(per_clau.values())
