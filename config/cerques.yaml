@@ -82,6 +82,8 @@ jobspy:
           - international tax
         ubicacions:
           - {nom: "Barcelona, Spain", pais: spain, portals: [linkedin, indeed]}
+          # A Madrid, només feines amb vincle molt directe amb la Xina (ho decideix la IA amb el perfil)
+          - {nom: "Madrid, Spain", pais: spain, portals: [linkedin]}
 
   # Totes les ofertes noves d'aquestes empreses a LinkedIn (després passen pel filtre de títol).
   # Serveix per a les empreses sense portal propi consultable (ByteDance, Bayer, Sanofi...).
@@ -94,6 +96,10 @@ jobspy:
       - nom: "Barcelona, Spain"
         pais: spain
         empreses: [Chery, OMODA & JAECOO, BYD, Huawei, Xiaomi, AliExpress, Shein, Hisense, Midea, DJI, Lenovo, Trip.com]
+      # A Madrid, només empreses xineses: el perfil exigeix una via molt directa cap a la Xina
+      - nom: "Madrid, Spain"
+        pais: spain
+        empreses: [Chery, OMODA & JAECOO, BYD, Huawei, Xiaomi, AliExpress, Shein, Hisense, Midea, DJI, Lenovo, Trip.com, ZTE, Alibaba]
     empreses:
       # Videojocs
       - Riot Games
@@ -400,10 +406,12 @@ filtres:
     - 新竹
     - singapore
     - barcelona
+    - madrid
+    - alcobendas
     - catalonia
     - catalunya
     - cataluña
-  # Zones àmplies: només valen si l'oferta és en remot (així no entren Madrid, Sevilla...)
+  # Zones àmplies: només valen si l'oferta és en remot (així no entren Sevilla, València...)
   ubicacions_nomes_remot:
     - spain
     - españa
@@ -510,6 +518,7 @@ heuristica:
     hangzhou: 10
     china: 10
     barcelona: 9
+    madrid: 5
     remote: 9
     hong kong: 8
     taiwan: 8
